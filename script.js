@@ -1,242 +1,288 @@
-// ===== À REMPLIR : deux valeurs de votre projet Supabase (Project Settings > API) =====
-const SUPABASE_URL = "https://lusozvruydiqtybrrfvn.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1c296dnJ1eWRpcXR5YnJyZnZuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MzYzNzMsImV4cCI6MjEwOTAxMjM3M30.gbc6PsqZGLanmoO6rwomE3oOxpRwwcYj38EPPgE3hek";
-// ================================================================================
-
-const ALLOWED_TOWNS = ["Blévy", "Maillebois", "Dampierre-sur-Blévy"];
-
-const grid = document.getElementById("listingGrid");
-const searchInput = document.getElementById("searchInput");
-const categoryFilter = document.getElementById("categoryFilter");
-const typeFilter = document.getElementById("typeFilter");
-const form = document.getElementById("listingForm");
-const feedback = document.getElementById("formFeedback");
-
-if (!window.supabase) {
-  feedback.textContent = "Le module de connexion n'a pas pu se charger (vérifiez votre antivirus).";
-}
-const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
-// Mémoire de cet appareil uniquement
-const store = {
-  read(key) { try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } },
-  write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
+/* ---------- Stockage local (remplacez par un vrai backend pour partager les annonces entre visiteurs) ---------- */
+const DB_KEY = 'dtpdm_annonces';
+const load = () => { try { return JSON.parse(localStorage.getItem(DB_KEY) || '[]'); } catch (e) { return []; } };
+const save = a => localStorage.setItem(DB_KEY, JSON.stringify(a));
+window.dataSdk = {
+  handler: null,
+  emit() { this.handler && this.handler.onDataChanged(load()); },
+  async init(h) { this.handler = h; this.emit(); return { isOk: true }; },
+  async create(o) { const a = load(); a.push({ ...o, __backendId: crypto.randomUUID() }); save(a); this.emit(); return { isOk: true }; },
+  async update(o) { save(load().map(x => x.__backendId === o.__backendId ? o : x)); this.emit(); return { isOk: true }; },
+  async delete(o) { save(load().filter(x => x.__backendId !== o.__backendId)); this.emit(); return { isOk: true }; }
 };
-const KEY_DEMANDES = "dtpdm-mes-demandes"; // annonceId -> { demandeId, token }
-const KEY_MINE = "dtpdm-mes-annonces";     // annonceId -> true (annonces publiées sur cet appareil)
-let mesDemandes = store.read(KEY_DEMANDES);
-let mesAnnonces = store.read(KEY_MINE);
 
-let annonces = [];
-let statuts = {};
+/* ---------- Utilitaires ---------- */
+const $ = id => document.getElementById(id);
+const CATS = new Set(['Jardinage','Bricolage','Courses','Informatique','Transport','Animaux','Autre']);
+const records = new Map();
+const timers = new Map();
+let selectedId = null, pending = null, previousFocus = null;
 
-async function loadAnnonces() {
-  if (!sb) return;
-  const { data, error } = await sb.from("annonces")
-    .select("id,type,categorie,titre,description,commune,created_at")
-    .order("created_at", { ascending: false });
-  if (error) {
-    feedback.textContent = "Impossible de charger les annonces. Vérifiez la configuration Supabase.";
-    return;
+// Durées de 30 min à 8 h par tranches de 30 min
+(() => {
+  const sel = $('publish-duration');
+  for (let m = 30; m <= 480; m += 30) {
+    const h = Math.floor(m / 60), r = m % 60;
+    const label = m < 60 ? `${m} minutes` : (r ? `${h} h ${String(r).padStart(2,'0')}` : `${h} heure${h > 1 ? 's' : ''}`);
+    sel.appendChild(new Option(label, label));
   }
-  annonces = data || [];
-  await Promise.all(Object.entries(mesDemandes).map(async ([id, d]) => {
-    const { data: s } = await sb.rpc("statut_demande", { p_demande: d.demandeId, p_token: d.token });
-    if (s) statuts[id] = s;
-  }));
-  renderListings();
+})();
+
+function message(id, text, error = false) { const n = $(id); n.textContent = text; n.style.color = error ? '#a84839' : '#173e35'; }
+function formatDate(v) { const d = new Date(v); return isNaN(d) ? '' : new Intl.DateTimeFormat('fr-FR', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }).format(d); }
+async function hashCode(code) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join(''); }
+function val(item, keys) { for (const k of keys) { const v = item?.[k]; if (v && String(v).trim()) return String(v).trim(); } return 'Non renseigné'; }
+const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+
+function openModal(id) { previousFocus = document.activeElement; $(id).hidden = false; document.body.style.overflow = 'hidden'; $(id).querySelector('button,input,select')?.focus(); }
+function closeModals() { document.querySelectorAll('.modal').forEach(m => m.hidden = true); document.body.style.overflow = ''; previousFocus?.focus?.(); }
+
+/* ---------- Affichage ---------- */
+function fillContact(box, item) {
+  box.querySelector('.c-name').textContent = 'Nom et prénom : ' + val(item, ['nom_prenom']);
+  box.querySelector('.c-email').textContent = 'E-mail : ' + val(item, ['email']);
+  box.querySelector('.c-phone').textContent = 'Numéro de téléphone : ' + val(item, ['telephone']);
 }
 
-function pill(acceptee) {
-  const span = document.createElement("span");
-  span.className = `status ${acceptee ? "green" : "red"}`;
-  span.textContent = acceptee ? "● Acceptée" : "● En attente";
-  return span;
-}
-
-function renderListings() {
-  const query = searchInput.value.trim().toLocaleLowerCase("fr");
-  const category = categoryFilter.value;
-  const type = typeFilter.value;
-  const filtered = annonces.filter(item => {
-    const text = `${item.titre} ${item.description} ${item.commune} ${item.categorie}`.toLocaleLowerCase("fr");
-    return (!query || text.includes(query)) && (!category || item.categorie === category) && (!type || item.type === type);
+function tick(item) {
+  const t = timers.get(item.__backendId);
+  if (!t) return;
+  const now = Date.now();
+  if (t.phase === 'contact') {
+    t.remaining = Math.max(0, Math.ceil((t.contactEnd - now) / 1000));
+    if (t.remaining <= 0) t.phase = 'removal';
+  }
+  if (t.phase === 'removal') {
+    t.remaining = Math.max(0, Math.ceil((t.removalEnd - now) / 1000));
+    if (t.remaining <= 0) { clearInterval(t.interval); window.dataSdk.delete(item); return; }
+  }
+  const showContact = t.phase === 'contact';
+  // Carte
+  document.querySelectorAll(`[data-record-id="${item.__backendId}"]`).forEach(card => {
+    const box = card.querySelector('.contact-box'), timer = card.querySelector('.c-timer');
+    box.classList.toggle('hidden', !showContact); if (showContact) fillContact(box, item);
+    timer.classList.toggle('red', !showContact);
+    timer.textContent = showContact ? `Coordonnées visibles encore ${fmt(t.remaining)}.` : `Annonce retirée définitivement dans ${fmt(t.remaining)}.`;
   });
-
-  grid.replaceChildren();
-  if (!filtered.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty-state";
-    empty.textContent = "Aucune annonce pour le moment.";
-    grid.append(empty);
-    return;
+  // Détail
+  if (selectedId === item.__backendId) {
+    const cb = $('contact-box'); cb.classList.toggle('hidden', !showContact); if (showContact) { $('contact-name').textContent = 'Nom et prénom : ' + val(item,['nom_prenom']); $('contact-email').textContent = 'E-mail : ' + val(item,['email']); $('contact-phone').textContent = 'Numéro de téléphone : ' + val(item,['telephone']); }
+    $('contact-countdown').textContent = showContact ? `Coordonnées visibles encore ${fmt(t.remaining)}.` : `Annonce retirée définitivement dans ${fmt(t.remaining)}.`;
   }
+}
 
-  filtered.forEach(item => {
-    const card = document.createElement("article");
-    card.className = "listing-card";
+function startTimer(item) {
+  const old = timers.get(item.__backendId); if (old) clearInterval(old.interval);
+  const contactEnd = Date.parse(item.accepted_at) || Date.now() + 180000;
+  const removalEnd = Date.parse(item.removal_at) || contactEnd + 300000;
+  const t = { phase: Date.now() < contactEnd ? 'contact' : 'removal', remaining: 0, contactEnd, removalEnd };
+  t.interval = setInterval(() => tick(item), 1000);
+  timers.set(item.__backendId, t);
+  tick(item);
+}
 
-    const tag = document.createElement("span");
-    tag.className = `tag ${item.type === "need" ? "need" : ""}`;
-    tag.textContent = item.type === "need" ? "J'AI BESOIN" : "JE PROPOSE";
-    const title = document.createElement("h3");
-    title.textContent = item.titre;
-    const description = document.createElement("p");
-    description.textContent = item.description;
-    const meta = document.createElement("div");
-    meta.className = "listing-meta";
-    meta.textContent = `${item.categorie} · ${item.commune}`;
+function renderCard(node, item) {
+  const isAcc = item.status === 'accepted';
+  node.dataset.recordId = item.__backendId;
+  node.querySelector('.tag').textContent = item.type === 'offre' ? 'JE PROPOSE' : 'J’AI BESOIN';
+  node.querySelector('h3').textContent = item.titre || '';
+  node.querySelector('.desc').textContent = item.description || '';
+  node.querySelector('.desc').style.display = 'none';
+  node.querySelector('.muted').textContent = `${item.categorie || 'Autre'} · ${item.commune || ''} · ${formatDate(item.created_at)}`;
+  node.querySelector('.l-pending').classList.toggle('hidden', isAcc);
+  node.querySelector('.l-accepted').classList.toggle('hidden', !isAcc);
+  node.querySelector('.contact-box').classList.toggle('hidden', !isAcc);
+  if (isAcc && timers.has(item.__backendId)) tick(item);
+}
 
-    const action = document.createElement("div");
-    action.className = "listing-action";
-    const zone = document.createElement("div");
-    zone.className = "demandes-zone";
-
-    if (mesAnnonces[item.id]) {
-      const btn = document.createElement("button");
-      btn.className = "button button-light small";
-      btn.type = "button";
-      btn.textContent = "Gérer les demandes (mon code)";
-      btn.addEventListener("click", () => gererDemandes(item.id, zone));
-      action.append(btn);
-    } else if (mesDemandes[item.id]) {
-      action.append(pill(statuts[item.id] === "acceptee"));
-    } else {
-      const btn = document.createElement("button");
-      btn.className = "button button-light small";
-      btn.type = "button";
-      btn.textContent = "Demander à participer";
-      btn.addEventListener("click", () => demander(item.id));
-      action.append(btn);
+function render() {
+  const q = $('search').value.trim().toLocaleLowerCase('fr');
+  const type = $('type-filter').value, cat = $('category-filter').value;
+  const all = [...records.values()];
+  const list = $('list');
+  const matches = (!type || !cat) ? [] : all.filter(i => i.type === type && i.categorie === cat &&
+    (!q || [i.titre, i.description, i.commune].some(v => String(v || '').toLocaleLowerCase('fr').includes(q))))
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const ids = new Set(matches.map(i => i.__backendId));
+  [...list.children].forEach(n => { if (!ids.has(n.dataset.recordId)) n.remove(); });
+  matches.forEach(item => {
+    let node = [...list.children].find(n => n.dataset.recordId === item.__backendId);
+    if (!node) {
+      node = $('listing-template').content.firstElementChild.cloneNode(true);
+      node.querySelector('.l-open').onclick = () => showDetail(item.__backendId);
+      node.querySelector('.l-pending').onclick = () => askConfirm(item);
+      node.querySelector('.l-accepted').onclick = () => showDetail(item.__backendId);
+      list.appendChild(node);
     }
-
-    const del = document.createElement("button");
-    del.className = "link-btn";
-    del.type = "button";
-    del.textContent = "Retirer mon annonce";
-    del.addEventListener("click", () => supprimer(item.id));
-    action.append(del);
-
-    card.append(tag, title, description, meta, action, zone);
-    grid.append(card);
+    renderCard(node, item);
   });
+  const offers = all.filter(i => i.type === 'offre').length, needs = all.filter(i => i.type === 'demande').length;
+  $('online-count').textContent = `Annonces en ligne : ${all.length}`;
+  $('offer-count').textContent = `Je propose : ${offers} annonce${offers > 1 ? 's' : ''}`;
+  $('need-count').textContent = `J’ai besoin : ${needs} annonce${needs > 1 ? 's' : ''}`;
+  $('empty').classList.toggle('hidden', matches.length > 0);
+  renderAdmin();
 }
 
-async function demander(annonceId) {
-  if (!sb) return;
-  const { data, error } = await sb.rpc("demander_participation", { p_annonce: annonceId });
-  if (error || !data?.length) {
-    feedback.textContent = "La demande n'a pas pu être envoyée. Réessayez.";
-    return;
-  }
-  mesDemandes[annonceId] = { demandeId: data[0].demande_id, token: data[0].token };
-  store.write(KEY_DEMANDES, mesDemandes);
-  statuts[annonceId] = "en_attente";
-  renderListings();
+function showDetail(id) {
+  const item = records.get(id); if (!item) return;
+  selectedId = id;
+  $('detail-type').textContent = item.type === 'offre' ? 'JE PROPOSE' : 'J’AI BESOIN';
+  $('detail-title').textContent = item.titre || '';
+  $('detail-meta').textContent = [item.categorie, item.commune, formatDate(item.created_at)].filter(Boolean).join(' · ');
+  $('detail-duration').textContent = item.duree ? `Durée souhaitée : ${item.duree}` : '';
+  $('detail-description').textContent = item.description || '';
+  const isAcc = item.status === 'accepted';
+  $('request-pending').classList.toggle('hidden', isAcc);
+  $('request-accepted').classList.toggle('hidden', !isAcc);
+  $('show-delete').disabled = isAcc;
+  $('show-delete').title = isAcc ? 'Une annonce acceptée ne peut plus être supprimée.' : '';
+  $('delete-form').classList.add('hidden'); $('delete-form').reset(); message('delete-message', '');
+  if (isAcc && timers.has(id)) tick(item); else { $('contact-box').classList.add('hidden'); $('contact-countdown').textContent = ''; }
+  openModal('detail-modal');
 }
 
-async function gererDemandes(annonceId, zone) {
-  const code = prompt("Entrez le code de votre annonce (5 chiffres) :");
-  if (!code) return;
-  const { data, error } = await sb.rpc("demandes_pour_auteur", { p_annonce: annonceId, p_code: code });
-  zone.replaceChildren();
-  if (error) {
-    zone.textContent = "Code incorrect.";
-    return;
-  }
-  if (!data?.length) {
-    const p = document.createElement("p");
-    p.className = "listing-meta";
-    p.textContent = "Aucune demande pour le moment.";
-    zone.append(p);
-    return;
-  }
-  data.forEach(d => {
-    const row = document.createElement("div");
-    row.className = "demande-row";
-    const acceptee = d.statut === "acceptee";
-    row.append(pill(acceptee));
-    if (!acceptee) {
-      const btn = document.createElement("button");
-      btn.className = "link-btn";
-      btn.type = "button";
-      btn.textContent = "Accepter";
-      btn.addEventListener("click", async () => {
-        await sb.rpc("accepter_demande", { p_demande: d.demande_id, p_code: code });
-        gererDemandes(annonceId, zone);
-      });
-      row.append(btn);
-    }
-    zone.append(row);
+function askConfirm(item) { if (!item || item.status === 'accepted') return; pending = item; openModal('confirm-modal'); }
+
+async function acceptItem(item) {
+  const accepted = { ...item, status: 'accepted', accepted_at: new Date(Date.now() + 180000).toISOString(), removal_at: new Date(Date.now() + 480000).toISOString() };
+  const r = await window.dataSdk.update(accepted);
+  if (!r.isOk) { message('status', 'Impossible d’accepter la demande. Réessayez.', true); return; }
+  startTimer(accepted);
+  if (selectedId === item.__backendId) showDetail(item.__backendId);
+}
+
+/* ---------- Administration (statistiques) ---------- */
+(function initAdminPeriods() {
+  const sel = $('admin-period');
+  sel.appendChild(new Option('Toutes les années', 'all'));
+  for (let y = 2026; y <= 2030; y++) sel.appendChild(new Option(`Toute l'année ${y}`, String(y)));
+})();
+function renderAdmin() {
+  const period = $('admin-period').value;
+  const items = [...records.values()].filter(i => {
+    if (period === 'all') return true;
+    return new Date(i.created_at).getFullYear() === Number(period);
   });
+  $('admin-total').textContent = items.length;
+  const bars = (id, entries) => { const root = $(id); root.innerHTML = ''; entries.forEach(([label, v]) => {
+    const row = document.createElement('div');
+    row.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:4px"><span></span><span>${v}</span></div><div class="bar"><div style="width:${items.length ? Math.round(v/items.length*100) : 0}%"></div></div>`;
+    row.firstChild.firstChild.textContent = label; root.appendChild(row); }); };
+  bars('admin-type-bars', [['J’ai besoin', items.filter(i => i.type === 'demande').length], ['Je propose', items.filter(i => i.type === 'offre').length]]);
+  bars('admin-town-bars', ['Blévy','Maillebois','Dampierre-sur-Blévy'].map(t => [t, items.filter(i => i.commune === t).length]));
 }
 
-async function supprimer(annonceId) {
-  const code = prompt("Entrez le code de votre annonce pour la retirer (5 chiffres) :");
-  if (!code) return;
-  const { data, error } = await sb.rpc("supprimer_annonce", { p_annonce: annonceId, p_code: code });
-  if (error || !data) {
-    feedback.textContent = "Code incorrect : l'annonce n'a pas été retirée.";
-    return;
-  }
-  delete mesAnnonces[annonceId];
-  store.write(KEY_MINE, mesAnnonces);
-  feedback.textContent = "Votre annonce a été retirée.";
-  await loadAnnonces();
-}
+/* ---------- Assistant ---------- */
+const QA = {
+  fonctionnement: "Du temps pour deux mains est un espace local d'entraide qui rapproche les habitants de Blévy, Maillebois et Dampierre-sur-Blévy. Chacun peut publier une offre pour proposer son temps ou une demande pour un besoin ponctuel. Une demande de contact reste en attente jusqu’à ce que l’auteur de l’annonce la confirme. La plateforme facilite la mise en relation, mais ne garantit ni réponse ni réalisation de l’échange.",
+  publier: "Cliquez sur « Déposer une annonce », choisissez « Proposer mon aide » ou « Demander de l’aide », puis remplissez la catégorie, vos coordonnées, votre commune, la durée et votre message. Choisissez un code de gestion à 5 chiffres : il vous permettra de supprimer votre annonce. Cochez les deux cases d’acceptation, puis publiez.",
+  gratuit: "Oui. Les échanges sont bénévoles et gratuits. Aucun paiement ni aucune rémunération ne doivent être demandés ou proposés, et les annonces professionnelles ou commerciales ne sont pas autorisées.",
+  regles: "La plateforme est réservée aux particuliers. Sont interdits : les annonces professionnelles ou commerciales, la publicité, la vente ou revente, le démarchage et la recherche de clients. Chaque utilisateur est responsable de son annonce et de ses échanges.",
+  supprimer: "Ouvrez l’annonce, cliquez sur « Supprimer mon annonce » puis saisissez votre code de gestion à 5 chiffres. Une annonce ayant une demande acceptée ne peut plus être supprimée par son auteur ; elle est retirée automatiquement à la fin de son compte à rebours.",
+  compte: "Après acceptation, les coordonnées restent visibles pendant 3 minutes. Ensuite, un second compte à rebours de 5 minutes commence : l’annonce reste visible mais sans coordonnées, puis elle est retirée définitivement.",
+  communes: "Les communes concernées sont Blévy, Maillebois et Dampierre-sur-Blévy.",
+  inconnu: "Je préfère ne pas inventer de réponse. Consultez les mentions légales ou utilisez la rubrique « Contact »."
+};
+const QUESTIONS = [
+  ['Comment fonctionne le site ?', 'fonctionnement'], ['Comment déposer une annonce ?', 'publier'],
+  ['Est-ce gratuit ?', 'gratuit'], ['Quelles sont les règles du site ?', 'regles'],
+  ['Comment supprimer une annonce ?', 'supprimer'], ['Comment fonctionne le compte à rebours ?', 'compte']
+];
+const qBox = $('assistant-questions');
+QUESTIONS.forEach(([label, key]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'q'; b.textContent = label;
+  b.onclick = () => showAnswer(QA[key]); qBox.appendChild(b);
+});
+function showAnswer(t) { $('assistant-answer').textContent = t; $('assistant-answer').classList.remove('hidden'); }
+$('assistant-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = $('assistant-input').value.trim().toLocaleLowerCase('fr'); if (!q) return;
+  const map = [[['payant','prix','payer'], 'gratuit'], [['gratuit'], 'gratuit'], [['règle','regle','commercial','publicité','vente'], 'regles'],
+    [['annul','supprim','retirer'], 'supprimer'], [['compte','rebours','temps restant'], 'compte'], [['commune','blévy','maillebois','dampierre'], 'communes'],
+    [['déposer','deposer','annonce','publier'], 'publier'], [['fonctionn','site'], 'fonctionnement']];
+  const hit = map.find(([w]) => w.some(x => q.includes(x)));
+  showAnswer(QA[hit ? hit[1] : 'inconnu']); $('assistant-input').value = '';
+});
+$('assistant-toggle').onclick = () => { const p = $('assistant-panel'); p.hidden = !p.hidden; $('assistant-toggle').setAttribute('aria-expanded', String(!p.hidden)); };
+$('assistant-close').onclick = () => { $('assistant-panel').hidden = true; };
 
-form.addEventListener("submit", async event => {
-  event.preventDefault();
-  if (!sb) return;
-  const code = document.getElementById("listingCode").value.trim();
-  const town = document.getElementById("listingTown").value;
-  const title = document.getElementById("listingTitle").value.trim();
-  const description = document.getElementById("listingDescription").value.trim();
+/* ---------- Événements ---------- */
+document.querySelectorAll('[data-open="publish"]').forEach(b => b.onclick = () => { message('publish-message', ''); openModal('publish-modal'); });
+document.querySelectorAll('.close-modal').forEach(b => b.onclick = closeModals);
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModals(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+['search', 'type-filter', 'category-filter'].forEach(id => $(id).addEventListener(id === 'search' ? 'input' : 'change', render));
+$('about-button').onclick = () => openModal('about-modal');
+$('about-close').onclick = closeModals;
+$('legal-link').onclick = e => { e.preventDefault(); openModal('legal-modal'); };
+$('legal-close').onclick = closeModals;
+$('admin-open').onclick = () => { renderAdmin(); openModal('admin-modal'); };
+$('admin-close').onclick = closeModals;
+$('admin-period').onchange = renderAdmin;
 
-  if (!/^\d{5}$/.test(code)) {
-    feedback.textContent = "Le code doit contenir exactement 5 chiffres.";
-    return;
-  }
-  if (!ALLOWED_TOWNS.includes(town) || !title || !description) {
-    feedback.textContent = "Merci de compléter tous les champs avec une commune de la liste.";
-    return;
-  }
+function syncPublish() { $('publish-submit').disabled = !($('legal-consent').checked && $('engagement-check').checked); }
+$('legal-consent').onchange = syncPublish;
+$('engagement-check').onchange = syncPublish;
 
-  const { data, error } = await sb.rpc("publier_annonce", {
-    p_code: code,
-    p_type: document.getElementById("listingType").value,
-    p_categorie: document.getElementById("listingCategory").value,
-    p_titre: title,
-    p_commune: town,
-    p_description: description
+$('publish-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = $('publish-code').value.trim();
+  if (!/^\d{5}$/.test(code)) { message('publish-message', 'Saisissez exactement cinq chiffres.', true); return; }
+  const btn = $('publish-submit'); btn.disabled = true; message('publish-message', 'Publication en cours…');
+  const r = await window.dataSdk.create({
+    type: $('publish-type').value,
+    categorie: CATS.has($('publish-category').value) ? $('publish-category').value : 'Autre',
+    nom_prenom: $('publish-person').value.trim(), civilite: $('publish-civility').value,
+    email: $('publish-email').value.trim(), telephone: $('publish-phone').value.trim(),
+    titre: '', description: $('publish-description').value.trim(), commune: $('publish-town').value,
+    duree: $('publish-duration').value, code_hash: await hashCode(code),
+    created_at: new Date().toISOString(), status: 'pending'
   });
-
-  if (error) {
-    feedback.textContent = "L'annonce n'a pas pu être publiée. Vérifiez les champs et réessayez.";
-    return;
-  }
-
-  mesAnnonces[data] = true;
-  store.write(KEY_MINE, mesAnnonces);
-  form.reset();
-  feedback.textContent = "Annonce publiée. Gardez bien votre code à 5 chiffres : il vous servira à gérer les demandes.";
-  await loadAnnonces();
-  document.getElementById("annonces").scrollIntoView({ behavior: "smooth" });
+  btn.disabled = false;
+  if (!r.isOk) { message('publish-message', 'La publication a échoué. Réessayez.', true); return; }
+  $('publish-form').reset(); syncPublish(); closeModals();
+  message('status', 'Votre annonce a bien été publiée.');
 });
 
-[searchInput, categoryFilter, typeFilter].forEach(el => el.addEventListener("input", renderListings));
+$('request-pending').onclick = () => { const i = records.get(selectedId); if (i) askConfirm(i); };
+$('confirm-cancel').onclick = () => { pending = null; closeModals(); };
+$('confirm-yes').onclick = async () => { const i = pending; pending = null; closeModals(); if (i) await acceptItem(i); };
 
-const menuToggle = document.getElementById("menuToggle");
-const nav = document.getElementById("mainNav");
-menuToggle.addEventListener("click", () => {
-  const opened = nav.classList.toggle("open");
-  menuToggle.setAttribute("aria-expanded", String(opened));
+$('show-delete').onclick = () => { if (records.get(selectedId)?.status === 'accepted') return; $('delete-form').classList.remove('hidden'); $('delete-code').focus(); };
+$('cancel-delete').onclick = () => { $('delete-form').classList.add('hidden'); $('delete-form').reset(); message('delete-message', ''); };
+$('delete-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const item = records.get(selectedId); if (!item) return;
+  if (item.status === 'accepted') { message('delete-message', 'Cette annonce ne peut plus être supprimée après acceptation.', true); return; }
+  const entered = $('delete-code').value.trim();
+  if ((await hashCode(entered)) !== item.code_hash) { message('delete-message', 'Code incorrect. Vérifiez les cinq chiffres saisis.', true); return; }
+  await window.dataSdk.delete(item); closeModals(); message('status', 'Votre annonce a bien été supprimée.');
 });
-nav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
-  nav.classList.remove("open");
-  menuToggle.setAttribute("aria-expanded", "false");
-}));
-document.getElementById("year").textContent = new Date().getFullYear();
 
-loadAnnonces();
+$('footer-contact').onclick = () => { ['contact-help','contact-need'].forEach(i => $(i).checked = false); message('contact-choice-message', ''); openModal('contact-choice-modal'); };
+$('contact-help').onchange = () => { if ($('contact-help').checked) $('contact-need').checked = false; };
+$('contact-need').onchange = () => { if ($('contact-need').checked) $('contact-help').checked = false; };
+$('contact-choice-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!$('contact-help').checked && !$('contact-need').checked) { message('contact-choice-message', 'Cochez un choix pour continuer.', true); return; }
+  $('contact-form').reset(); message('contact-message', ''); openModal('contact-form-modal');
+});
+$('contact-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await window.dataSdk.create({ type: 'contact', contact_type: $('contact-help').checked ? 'offre' : 'demande',
+    contact_nom: $('contact-name-input').value.trim(), contact_civilite: $('contact-civility-input').value,
+    contact_ville: $('contact-city-input').value, contact_email: $('contact-email-input').value.trim(),
+    contact_telephone: $('contact-phone-input').value.trim(), contact_description: $('contact-description-input').value.trim(),
+    created_at: new Date().toISOString(), status: 'pending' });
+  if (!r.isOk) { message('contact-message', 'L’envoi a échoué. Réessayez.', true); return; }
+  closeModals(); message('status', 'Votre message a bien été envoyé.');
+});
 
+/* ---------- Démarrage ---------- */
+window.dataSdk.init({ onDataChanged(data) {
+  const fresh = data.filter(i => i && (i.type === 'offre' || i.type === 'demande') && CATS.has(i.categorie));
+  records.clear();
+  fresh.forEach(i => { records.set(i.__backendId, i); if (i.status === 'accepted' && i.accepted_at && i.removal_at && !timers.has(i.__backendId)) startTimer(i); });
+  render();
+} });
