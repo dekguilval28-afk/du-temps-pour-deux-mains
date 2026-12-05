@@ -1,119 +1,333 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Du temps pour de mains : une entraide locale, gratuite et conviviale entre habitants.">
-  <meta name="theme-color" content="#f6f4ec">
-  <title>Du temps pour de mains — L'entraide locale, tout simplement</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Du temps pour deux mains — L’entraide près de chez vous</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="#" aria-label="Du temps pour de mains, accueil">
-      <span class="brand-mark">↔</span>
-      <span>Du temps <em>pour de mains</em></span>
-    </a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
-    <nav id="mainNav">
-      <a href="#principe">Le principe</a>
-      <a href="#annonces">Les coups de main</a>
-      <a href="#comment">Comment ça marche</a>
-      <a class="nav-cta" href="#publier">Proposer mon aide</a>
-    </nav>
-  </header>
 
-  <main>
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">LA SOLIDARITÉ À CÔTÉ DE CHEZ VOUS</p>
-        <h1>Un peu de temps.<br><span>Un vrai coup de main.</span></h1>
-        <p class="hero-text">Et si on s'entraidait simplement ? Donnez un peu de votre temps, recevez un coup de main à votre tour. Ici, les échanges sont gratuits et humains.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#annonces">Trouver un coup de main</a>
-          <a class="button button-light" href="#principe">Découvrir le principe</a>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <img class="logo" src="brand-icon.png" alt="">
+      <div>
+        <img class="brand-name" src="brand-name.png" alt="Du temps pour deux mains">
+        <button id="about-button" class="btn" style="padding:3px 10px;font-size:12px;margin-top:4px">Qui sommes-nous ?</button>
+      </div>
+    </div>
+    <button class="btn" data-open="publish">Déposer une annonce</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <div class="notice">INFORMATION IMPORTANTE
+Le site est actuellement hors service. En conséquence, aucune demande effectuée via le site ne pourra être traitée pour le moment.
+Nous vous remercions de votre compréhension et vous prions de bien vouloir tenir compte de cette information.</div>
+        <span class="eyebrow">La solidarité à côté de chez vous</span>
+        <h1><span>Un peu de temps.</span><span>Un vrai coup de main.</span></h1>
+        <p class="lead">Et si on s'entraidait simplement ? Donnez un peu de votre temps, recevez un coup de main à votre tour. Ici, les échanges sont gratuits et humains, c'est aussi faire vivre son village.</p>
+        <button class="btn btn-coral" style="margin-top:32px" data-open="publish">Publier une annonce →</button>
+      </div>
+      <div class="hero-img"><img src="logo-hero.png" alt="Illustration de mains protégeant une horloge avec des feuillages et le texte Du temps pour deux mains"></div>
+    </div>
+  </section>
+
+  <section class="list">
+    <span class="eyebrow">Près de chez vous</span>
+    <h2 style="font-size:28px;color:var(--forest);margin-top:8px">Les coups de main</h2>
+    <p class="muted">Découvrez les propositions et les demandes d’entraide près de chez vous.</p>
+    <p id="online-count" class="stats" style="color:var(--teal)">Annonces en ligne : 0</p>
+    <div class="stats"><span id="offer-count">Je propose : 0 annonce</span><span id="need-count">J’ai besoin : 0 annonce</span></div>
+
+    <div class="filters">
+      <div><label class="l" for="search">Rechercher</label><input id="search" class="field" type="search" placeholder="Mot-clé ou commune"></div>
+      <div><label class="l" for="type-filter">Type d’annonce</label>
+        <select id="type-filter" class="field"><option value="">Toutes les annonces</option><option value="demande">J'ai besoin</option><option value="offre">Je propose</option></select></div>
+      <div><label class="l" for="category-filter">Catégorie</label>
+        <select id="category-filter" class="field"><option value="">Toutes les catégories</option><option>Jardinage</option><option>Bricolage</option><option>Courses</option><option>Informatique</option><option>Transport</option><option>Animaux</option><option>Autre</option></select></div>
+    </div>
+
+    <div id="status" class="msg" style="margin-top:14px" role="status"></div>
+    <div id="list" class="grid" style="margin-top:20px"></div>
+    <div id="empty" class="card empty">
+      <h3 style="color:var(--forest)">Aucune annonce pour le moment</h3>
+      <p class="muted">Essayez d’autres filtres ou publiez la première annonce.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p style="margin:0;font-size:13px">Faisons grandir l'entraide, un geste après l'autre. © 2026 Du temps pour deux mains.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button id="footer-contact" class="btn btn-outline">CONTACT</button>
+      <button id="admin-open" class="btn btn-outline" style="font-size:14px;padding:8px 16px">Statistiques du site</button>
+    </div>
+  </div>
+</footer>
+
+<!-- Publier une annonce -->
+<div id="publish-modal" class="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="publish-title">
+    <div style="display:flex;justify-content:space-between;gap:12px">
+      <div>
+        <h2 id="publish-title" style="color:var(--forest);font-size:24px">Déposer une annonce</h2>
+        <p class="muted">Partagez une offre ou une demande avec votre commune.<br>Aucun paiement, aucune prestation commerciale.</p>
+      </div>
+      <button class="x close-modal" aria-label="Fermer">×</button>
+    </div>
+    <form id="publish-form">
+      <div><label class="l" for="publish-type">Je souhaite</label>
+        <select id="publish-type" class="field" required><option value="offre">Proposer mon aide</option><option value="demande">Demander de l’aide</option></select></div>
+      <div><label class="l" for="publish-category">Catégorie</label>
+        <select id="publish-category" class="field" required><option>Jardinage</option><option>Bricolage</option><option>Courses</option><option>Informatique</option><option>Transport</option><option>Animaux</option><option>Autre</option></select></div>
+      <div class="row2">
+        <div><label class="l" for="publish-person">*Nom</label><input id="publish-person" class="field" maxlength="120" required placeholder="Ex. Marie Dupont" autocomplete="name"></div>
+        <div><label class="l" for="publish-civility">Civilité</label>
+          <select id="publish-civility" class="field" required><option value="">Choisir</option><option>Monsieur</option><option>Madame</option></select></div>
+      </div>
+      <div class="row2">
+        <div><label class="l" for="publish-email">*E-mail</label><input id="publish-email" class="field" type="email" maxlength="160" required placeholder="Ex. marie@example.fr"></div>
+        <div><label class="l" for="publish-phone">*Numéro de téléphone</label><input id="publish-phone" class="field" type="tel" maxlength="30" required placeholder="Ex. 06 12 34 56 78"></div>
+      </div>
+      <div><label class="l" for="publish-description">*Message</label><textarea id="publish-description" class="field" rows="4" maxlength="1000" required placeholder="Décrivez votre annonce en quelques mots"></textarea></div>
+      <div><label class="l" for="publish-town">*Commune</label>
+        <select id="publish-town" class="field" required><option value="">Choisir une commune</option><option>Blévy</option><option>Maillebois</option><option>Dampierre-sur-Blévy</option></select></div>
+      <div><label class="l" for="publish-duration">Nombre d'heures souhaitées</label>
+        <select id="publish-duration" class="field" required><option value="">Sélectionnez une durée</option></select></div>
+      <div><label class="l" for="publish-code">*Code de gestion à 5 chiffres</label>
+        <input id="publish-code" class="field" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required placeholder="Ex. 12345" autocomplete="off">
+        <p class="muted" style="font-size:14px;margin:6px 0 0">Gardez ce code : il vous servira à supprimer votre annonce. Ne le partagez pas.</p></div>
+
+      <div class="card" style="padding:16px;font-size:14px;line-height:1.6">
+        <strong>Engagement et règles de publication</strong>
+        <p style="margin:8px 0 0">En déposant cette annonce, je m'engage à respecter les règles suivantes : je ne dépose aucune annonce dans le cadre d'une activité professionnelle ou commerciale ; je ne promeus aucune entreprise ; je ne dépose aucune publicité ni offre commerciale ; je ne propose aucun produit à la vente ou à la revente ; je m'engage à utiliser ce site uniquement pour l'entraide gratuite entre particuliers, sans aucune rémunération.</p>
+        <label style="display:flex;gap:10px;margin-top:10px"><input id="engagement-check" type="checkbox" required> <span>Je reconnais avoir lu et accepté l'ensemble des conditions ci-dessus. Acceptation obligatoire.</span></label>
+      </div>
+      <label class="card" style="padding:16px;display:flex;gap:10px;font-size:14px"><input id="legal-consent" type="checkbox" required>
+        <span>J'ai pris connaissance des <a href="#" id="legal-link" style="color:#c0392b;font-weight:700">Mentions légales</a> du site.</span></label>
+
+      <button id="publish-submit" class="btn" type="submit" disabled>Publier mon annonce</button>
+      <p id="publish-message" class="msg" role="status"></p>
+    </form>
+  </div>
+</div>
+
+<!-- Mentions légales -->
+<div id="legal-modal" class="modal" style="z-index:40" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="legal-title">
+    <div style="display:flex;justify-content:space-between;gap:12px">
+      <h2 id="legal-title" style="color:var(--forest);font-size:22px">Mentions légales et conditions d'utilisation</h2>
+      <button class="x" id="legal-close" aria-label="Fermer">×</button>
+    </div>
+    <div class="legal" style="margin-top:16px">MENTIONS LÉGALES ET CONDITIONS D'UTILISATION
+Du temps pour deux mains – La solidarité à côté de chez vous
+
+1. Présentation : plateforme locale d'entraide entre particuliers. Les échanges sont bénévoles, sans rémunération, et le site est sans publicité ni but commercial.
+
+2. Éditeur : Nom du site : Du-temps-pour-deux-mains. Responsable de publication : HL. Statut : personne physique non professionnelle. Contact : dutempspourdeuxmains@……
+
+3. Hébergement : [À COMPLÉTER — l'hébergeur actuel était Canva ; indiquez le nouvel hébergeur.]
+
+4. Conditions d'utilisation : être un particulier, proposer ou demander une aide sans rémunération, fournir des informations exactes, respecter les autres, ne publier aucun contenu injurieux, discriminatoire, frauduleux ou illicite. Sont interdits : annonces professionnelles ou commerciales, publicité, vente ou revente, démarchage, recherche de clients.
+
+5. Durée des annonces : chaque annonce indique une durée indicative de l'aide, de 30 minutes à 8 heures par tranches de 30 minutes. Les annonces sont affichées pendant une durée déterminée, avec un compte à rebours, puis retirées.
+
+6. Coordonnées : une demande de contact peut être mise en attente ou acceptée par l'auteur de l'annonce. Les coordonnées ne doivent servir qu'à l'entraide proposée, jamais à des fins commerciales ou de démarchage.
+
+7. Responsabilité : chaque utilisateur est responsable de ses annonces et de ses échanges. La plateforme facilite la mise en relation ; elle n'organise ni ne supervise la réalisation des coups de main. Le site est proposé en l'état, sans garantie de disponibilité permanente.
+
+8. Données personnelles : nom, commune, e-mail, téléphone et contenu des annonces. Ces données servent uniquement au fonctionnement de la plateforme et ne sont pas utilisées à des fins commerciales ou publicitaires.
+
+9. Propriété intellectuelle : le logo, l'identité visuelle, les illustrations, les textes et la mise en forme du site sont protégés. Toute reproduction ou exploitation non autorisée est interdite.
+
+10. Modification : ces mentions peuvent être modifiées à tout moment.
+
+11. Contact : via la rubrique « Contact » du site.
+
+[Pensez à coller ici le texte intégral de vos mentions légales, qui était plus long dans la version Canva.]</div>
+  </div>
+</div>
+
+<!-- Détail d'une annonce -->
+<div id="detail-modal" class="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div style="display:flex;justify-content:space-between;gap:12px">
+      <div><span id="detail-type" style="font-weight:700;color:#bc654d"></span><h2 id="detail-title" style="color:var(--forest);margin-top:8px;word-break:break-word"></h2></div>
+      <button class="x close-modal" aria-label="Fermer">×</button>
+    </div>
+    <p id="detail-meta" class="stats"></p>
+    <p id="detail-duration" class="stats"></p>
+    <img id="detail-photo" class="hidden" style="width:100%;border-radius:16px;margin-top:16px" alt="">
+    <p id="detail-description" style="white-space:pre-wrap;line-height:1.6;margin-top:16px"></p>
+    <div style="border-top:1px solid #dce4d9;margin-top:24px;padding-top:20px">
+      <div id="contact-box" class="contact-box hidden">
+        <h3 style="color:var(--forest);font-size:18px">Coordonnées de la personne</h3>
+        <p id="contact-name" style="margin:12px 0 4px"></p>
+        <p id="contact-email" style="margin:4px 0"></p>
+        <p id="contact-phone" style="margin:4px 0"></p>
+        <div id="contact-countdown" class="countdown" style="margin-top:12px"></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
+        <button id="request-pending" class="btn btn-red" style="font-size:14px">Demande en attente</button>
+        <button id="request-accepted" class="btn btn-teal hidden" style="background:var(--teal);font-size:14px">Demande acceptée</button>
+      </div>
+      <button id="show-delete" style="background:none;border:0;color:var(--red);font-weight:700;text-decoration:underline">Supprimer mon annonce</button>
+      <form id="delete-form" class="hidden" style="margin-top:12px;display:grid;gap:10px">
+        <label class="l" for="delete-code">Votre code de gestion à 5 chiffres</label>
+        <input id="delete-code" class="field" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required autocomplete="off">
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-red" type="submit" id="delete-submit">Confirmer la suppression</button>
+          <button class="btn btn-ghost" type="button" id="cancel-delete">Annuler</button>
         </div>
-        <div class="trust-line"><span>♡</span> Gratuit · Local · Basé sur le partage</div>
-      </div>
-      <div class="hero-art" aria-label="Illustration symbolisant l'entraide entre voisins">
-        <div class="sun"></div>
-        <div class="art-card card-one"><span>🌱</span><b>Un geste</b><small>qui compte</small></div>
-        <div class="art-card card-two"><span>🤝</span><b>Un échange</b><small>sans argent</small></div>
-        <div class="art-note">Le temps donné<br>rapproche les gens.</div>
-        <div class="art-circle"></div>
-      </div>
-    </section>
-
-    <section class="principle section" id="principe">
-      <div class="section-heading">
-        <p class="eyebrow">L'IDÉE EST SIMPLE</p>
-        <h2>Le temps est notre richesse commune.</h2>
-        <p>Chacun possède un savoir-faire, une disponibilité ou une petite compétence qui peut rendre service à quelqu'un près de chez soi.</p>
-      </div>
-      <div class="principle-grid">
-        <article class="feature"><span class="feature-icon">⏳</span><h3>Je donne du temps</h3><p>Je propose un service, une présence ou une compétence, selon mes possibilités.</p></article>
-        <article class="feature"><span class="feature-icon">💬</span><h3>Nous échangeons</h3><p>Nous prenons contact et convenons ensemble d'un moment et des modalités.</p></article>
-        <article class="feature"><span class="feature-icon">🌼</span><h3>L'entraide circule</h3><p>Chacun peut aider un jour et avoir besoin d'aide un autre jour.</p></article>
-      </div>
-      <p class="principle-note">Aucun paiement, aucune prestation commerciale : le projet repose sur l'entraide volontaire entre habitants.</p>
-    </section>
-
-    <section class="listings section" id="annonces">
-      <div class="section-heading row-heading">
-        <div><p class="eyebrow">PRÈS DE CHEZ VOUS</p><h2>Les coups de main</h2><p>Découvrez des exemples d'entraide à proposer ou à rechercher.</p></div>
-        <a class="button button-primary" href="#publier">＋ Déposer une annonce</a>
-      </div>
-      <div class="filters">
-        <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Rechercher un service…"></label>
-        <select id="categoryFilter" aria-label="Filtrer par catégorie">
-          <option value="">Toutes les catégories</option>
-          <option>Jardin</option><option>Informatique</option><option>Courses</option><option>Bricolage léger</option><option>Animaux</option><option>Autre</option>
-        </select>
-        <select id="typeFilter" aria-label="Filtrer par type">
-          <option value="">Toutes les annonces</option><option value="offer">Je propose</option><option value="need">J'ai besoin</option>
-        </select>
-      </div>
-      <div class="listing-grid" id="listingGrid" aria-live="polite"></div>
-    </section>
-
-    <section class="how section" id="comment">
-      <div class="section-heading"><p class="eyebrow">EN TROIS ÉTAPES</p><h2>Comment ça marche ?</h2></div>
-      <div class="steps">
-        <div class="step"><b>01</b><h3>Je consulte</h3><p>Je parcours les propositions et les demandes autour de moi.</p></div>
-        <div class="step"><b>02</b><h3>Je prends contact</h3><p>Je précise mon besoin ou ma disponibilité et nous échangeons directement.</p></div>
-        <div class="step"><b>03</b><h3>Nous nous entraidons</h3><p>Nous nous mettons d'accord librement. Le temps et le respect sont au cœur de l'échange.</p></div>
-      </div>
-    </section>
-
-    <section class="publish section" id="publier">
-      <div class="publish-intro"><p class="eyebrow">À VOUS DE JOUER</p><h2>Un coup de main à proposer ?</h2><p>Faites connaître votre disponibilité ou expliquez le petit service dont vous auriez besoin.</p><div class="publish-symbol">✳</div></div>
-      <form id="listingForm" class="publish-form">
-        <label>Je souhaite
-          <select id="listingType" required><option value="offer">Proposer mon aide</option><option value="need">Demander un coup de main</option></select>
-        </label>
-        <label>Choisissez votre code (5 chiffres, à garder)<input id="listingCode" type="password" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="•••••" autocomplete="off" required></label>
-        <label>Titre de l'annonce<input id="listingTitle" maxlength="70" placeholder="Ex. Aide pour arroser les plantes" required></label>
-        <label>Catégorie
-          <select id="listingCategory" required><option value="Jardin">Jardin</option><option value="Informatique">Informatique</option><option value="Courses">Courses</option><option value="Bricolage léger">Bricolage léger</option><option value="Animaux">Animaux</option><option value="Autre">Autre</option></select>
-        </label>
-        <label>Votre commune
-          <select id="listingTown" required><option value="">Choisissez votre commune</option><option value="Blévy">Blévy</option><option value="Maillebois">Maillebois</option><option value="Dampierre-sur-Blévy">Dampierre-sur-Blévy</option></select>
-        </label>
-        <label>Quelques précisions<textarea id="listingDescription" rows="3" maxlength="400" placeholder="Présentez votre proposition ou votre besoin…" required></textarea></label>
-        <button class="button button-primary" type="submit">Ajouter l'annonce</button>
-        <p class="form-feedback" id="formFeedback" role="status"></p>
-        <p class="form-small">Gardez votre code : c'est lui qui vous permet de gérer les demandes de votre annonce.</p>
+        <p id="delete-message" class="msg" role="status"></p>
       </form>
-    </section>
-  </main>
+    </div>
+  </div>
+</div>
 
-  <footer class="footer">
-    <a class="brand footer-brand" href="#"><span class="brand-mark">↔</span><span>Du temps <em>pour de mains</em></span></a>
-    <p>Faisons grandir l'entraide, un geste après l'autre.</p>
-    <small>© <span id="year"></span> Du temps pour de mains · Projet d'entraide locale gratuite</small>
-    <nav class="legal-links"><a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="cgu.html">Conditions d'utilisation</a> · <a href="cookies.html">Cookies</a></nav>
-  </footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js" defer></script>
+<!-- Confirmation d'une demande -->
+<div id="confirm-modal" class="modal" style="z-index:60" hidden>
+  <div class="dialog" role="dialog" aria-modal="true">
+    <h2 style="color:var(--forest);font-size:22px">Souhaitez-vous confirmer cette demande ?</h2>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px">
+      <button class="btn btn-ghost" id="confirm-cancel">Annuler</button>
+      <button class="btn" id="confirm-yes">Oui, confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Choix de contact -->
+<div id="contact-choice-modal" class="modal" style="z-index:100" hidden>
+  <div class="dialog" role="dialog" aria-modal="true">
+    <div style="display:flex;justify-content:space-between">
+      <h2 style="color:var(--forest);font-size:22px">Quelle est votre réponse ?</h2>
+      <button class="x close-modal" aria-label="Fermer">×</button>
+    </div>
+    <form id="contact-choice-form">
+      <label class="card" style="display:flex;gap:10px;align-items:center;font-weight:600"><input id="contact-help" type="checkbox"> Proposer mon aide</label>
+      <label class="card" style="display:flex;gap:10px;align-items:center;font-weight:600"><input id="contact-need" type="checkbox"> Demander de l’aide</label>
+      <button class="btn" type="submit">Continuer</button>
+      <p id="contact-choice-message" class="msg" role="status"></p>
+    </form>
+  </div>
+</div>
+
+<!-- Formulaire de contact -->
+<div id="contact-form-modal" class="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true">
+    <div style="display:flex;justify-content:space-between">
+      <div><h2 style="color:var(--forest);font-size:22px">Nous contacter</h2>
+      <p class="muted">Nous sommes à votre écoute pour répondre à vos questions.</p></div>
+      <button class="x close-modal" aria-label="Fermer">×</button>
+    </div>
+    <form id="contact-form">
+      <div class="row2">
+        <div><label class="l" for="contact-name-input">Votre nom ou pseudo</label><input id="contact-name-input" class="field" maxlength="120" required></div>
+        <div><label class="l" for="contact-civility-input">Civilité</label><select id="contact-civility-input" class="field" required><option value="">Choisir</option><option>Monsieur</option><option>Madame</option></select></div>
+      </div>
+      <div><label class="l" for="contact-city-input">Commune</label><select id="contact-city-input" class="field" required><option value="">Choisir une commune</option><option>Blévy</option><option>Maillebois</option><option>Dampierre-sur-Blévy</option></select></div>
+      <div class="row2">
+        <div><label class="l" for="contact-email-input">Adresse e-mail</label><input id="contact-email-input" class="field" type="email" maxlength="160" required></div>
+        <div><label class="l" for="contact-phone-input">Numéro de téléphone</label><input id="contact-phone-input" class="field" type="tel" maxlength="30" required></div>
+      </div>
+      <div><label class="l" for="contact-description-input">Message</label><textarea id="contact-description-input" class="field" rows="4" maxlength="1000" required></textarea></div>
+      <button id="contact-submit" class="btn" type="submit">Envoyer</button>
+      <p id="contact-message" class="msg" role="status"></p>
+    </form>
+  </div>
+</div>
+
+<!-- Qui sommes-nous -->
+<div id="about-modal" class="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true">
+    <div style="display:flex;justify-content:space-between">
+      <h2 style="color:var(--forest);font-size:22px">Qui sommes-nous ?</h2>
+      <button class="x" id="about-close" aria-label="Fermer">×</button>
+    </div>
+    <p style="white-space:pre-line;line-height:1.7;margin-top:16px">Nous avons créé ce site dans le but de rapprocher les habitants de nos communes, de favoriser les rencontres et de développer l'entraide entre citoyens.
+
+Que vous ayez besoin d'un coup de main ou que vous souhaitiez donner un peu de votre temps pour aider quelqu'un, chacun peut apporter sa contribution.
+
+C'est aussi une belle occasion d'apprendre à se connaître, de créer des liens et de faire vivre la solidarité au quotidien.
+
+Donner un peu de son temps, c'est parfois offrir beaucoup à quelqu'un. Et recevoir de l'aide, c'est aussi pouvoir la transmettre à son tour.
+
+Ensemble, faisons grandir l'entraide.</p>
+  </div>
+</div>
+
+<!-- Statistiques -->
+<div id="admin-modal" class="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <h2 style="color:var(--forest);font-size:22px">Vue d’ensemble</h2>
+      <button class="x" id="admin-close" aria-label="Fermer">×</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px">
+      <label class="l" for="admin-period" style="margin:0">Période</label>
+      <select id="admin-period" class="field" style="width:auto"></select>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:16px">
+      <div class="card"><span class="muted" style="font-size:14px">Annonces publiées</span><strong id="admin-total" style="display:block;font-size:30px;color:var(--forest);margin-top:6px">0</strong></div>
+      <div class="card"><span class="muted" style="font-size:14px">Heures effectuées</span><strong id="admin-hours" style="display:block;font-size:16px;color:var(--red);margin-top:10px">Donnée indisponible</strong></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr;margin-top:16px">
+      <div class="card"><h4 style="margin:0 0 12px;color:var(--forest)">Répartition par type</h4><div id="admin-type-bars" style="display:grid;gap:10px"></div></div>
+      <div class="card"><h4 style="margin:0 0 12px;color:var(--forest)">Répartition par commune</h4><div id="admin-town-bars" style="display:grid;gap:10px"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Assistant -->
+<div class="assistant">
+  <section id="assistant-panel" class="assistant-panel" role="dialog" aria-labelledby="assistant-title" hidden>
+    <div style="display:flex;justify-content:space-between;gap:8px">
+      <p id="assistant-title" style="margin:0;font-size:14px;line-height:1.5;color:var(--muted);white-space:pre-line">Bonjour et bienvenue 👋
+
+Je suis votre assistant virtuel dédié à l'entraide locale. Choisissez une question ou écrivez la vôtre.</p>
+      <button id="assistant-close" class="x" aria-label="Fermer l’assistant">×</button>
+    </div>
+    <div id="assistant-questions" style="margin-top:12px"></div>
+    <p id="assistant-answer" class="answer hidden" role="status"></p>
+    <form id="assistant-form" style="display:flex;gap:8px;margin-top:12px">
+      <label for="assistant-input" class="hidden">Votre question</label>
+      <input id="assistant-input" class="field" type="text" placeholder="Écrivez votre question" autocomplete="off">
+      <button class="btn btn-coral" type="submit">Envoyer</button>
+    </form>
+  </section>
+  <button id="assistant-toggle" class="assistant-toggle" aria-expanded="false" aria-controls="assistant-panel" aria-label="Ouvrir l’assistant entraide"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="12" cy="3" r="1" fill="currentColor"/><circle cx="9" cy="13" r="1.3" fill="currentColor"/><circle cx="15" cy="13" r="1.3" fill="currentColor"/><path d="M9.5 16.5h5"/><path d="M2 12v3M22 12v3"/></svg></button>
+</div>
+
+<!-- Modèle de carte (rempli par le script) -->
+<template id="listing-template">
+  <article class="card listing">
+    <img class="hidden" alt="">
+    <span class="tag"></span>
+    <h3></h3>
+    <p class="desc"></p>
+    <span class="muted" style="font-size:14px;font-weight:600"></span>
+    <div class="contact-box hidden">
+      <h3 style="font-size:16px">Coordonnées de la personne</h3>
+      <p class="c-name" style="margin:8px 0 4px"></p>
+      <p class="c-email" style="margin:4px 0"></p>
+      <p class="c-phone" style="margin:4px 0"></p>
+      <div class="countdown c-timer" style="margin-top:8px"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto">
+      <button class="btn btn-red l-pending" style="font-size:14px;padding:10px 14px">Demande en attente</button>
+      <button class="btn l-accepted hidden" style="background:var(--teal);font-size:14px;padding:10px 14px">Demande acceptée</button>
+      <button class="btn btn-coral l-open" style="grid-column:span 2;font-size:14px;padding:10px 14px">Voir l’annonce</button>
+    </div>
+  </article>
+</template>
+
+<script src="script.js"></script>
 </body>
 </html>
