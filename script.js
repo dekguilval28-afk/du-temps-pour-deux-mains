@@ -15,7 +15,7 @@ window.dataSdk = {
   async load() {
     try {
       await rpc('purge_expired');
-      const rows = await sb('/rest/v1/annonces?select=*&order=created_at.desc');
+      const rows = await sb('/rest/v1/annonces?select=id,created_at,type,categorie,titre,description,commune,duree,status,accepted_at,removal_at&order=created_at.desc');
       return rows.map(r => ({ ...r, __backendId: r.id }));
     } catch (e) { return null; }
   },
