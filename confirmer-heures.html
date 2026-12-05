@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmer mes heures — Du temps pour deux mains</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f8f5ed;color:#24392f}
+.wrap{max-width:520px;margin:0 auto;padding:32px 20px}
+h1{font-size:22px;color:#173e35;margin:0 0 8px}
+p.muted{color:#60736b;font-size:15px;line-height:1.6}
+form{background:#fff;border-radius:16px;padding:22px;display:grid;gap:14px;box-shadow:0 1px 3px #0001}
+label{display:block;font-size:14px;font-weight:600;color:#173e35;margin-bottom:4px}
+input,select{width:100%;box-sizing:border-box;border:1px solid #cfd9cf;border-radius:12px;padding:11px 12px;font:inherit}
+button{border:0;border-radius:999px;background:#173e35;color:#fff;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+.msg{font-weight:600;min-height:22px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Confirmer mes heures</h1>
+  <p class="muted">Après un coup de main, indiquez le nombre d’heures réellement effectuées. Il vous suffit de votre adresse e-mail et du code de gestion de votre annonce.</p>
+
+  <form id="form">
+    <div><label for="email">Adresse e-mail</label><input id="email" type="email" required autocomplete="email"></div>
+    <div><label for="code">Code de gestion à 5 chiffres</label><input id="code" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required autocomplete="off"></div>
+    <div><label for="heures">Heures effectuées</label>
+      <select id="heures" required></select></div>
+    <button type="submit">Confirmer</button>
+    <p id="msg" class="msg" role="status"></p>
+  </form>
+</div>
+
+<script>
+const SB_URL = 'https://gaazttgwdbpgxlznwikq.supabase.co';
+const SB_KEY = 'sb_publishable_7JF2hJhSzFjcCvKrhjR9zw_ss9s-edH';
+const $ = id => document.getElementById(id);
+
+for (let m = 30; m <= 480; m += 30) {
+  const h = m / 60;
+  const label = m < 60 ? m + ' minutes' : (Number.isInteger(h) ? h + ' heure' + (h > 1 ? 's' : '') : Math.floor(h) + ' h 30');
+  $('heures').appendChild(new Option(label, String(h)));
+}
+
+async function sha(text) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+async function rpc(name, body) {
+  const r = await fetch(SB_URL + '/rest/v1/rpc/' + name, {
+    method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const t = await r.text();
+  if (!r.ok) throw new Error(t);
+  return JSON.parse(t);
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('msg'); msg.style.color = '#173e35'; msg.textContent = 'Envoi…';
+  try {
+    const ok = await rpc('confirm_hours', {
+      p_email_hash: await sha($('email').value.trim().toLowerCase()),
+      p_code_hash: await sha($('code').value.trim()),
+      p_heures: Number($('heures').value)
+    });
+    if (ok) {
+      msg.textContent = 'Merci, vos heures sont confirmées.';
+      $('form').reset();
+    } else {
+      msg.style.color = '#a84839';
+      msg.textContent = 'Aucun échange en attente trouvé avec ces informations.';
+    }
+  } catch (err) {
+    msg.style.color = '#a84839';
+    msg.textContent = 'La confirmation a échoué. Vérifiez les informations et réessayez.';
+  }
+});
+</script>
+</body>
+</html>
