@@ -1,14 +1,59 @@
-/* ---------- Stockage local (remplacez par un vrai backend pour partager les annonces entre visiteurs) ---------- */
-const DB_KEY = 'dtpdm_annonces';
-const load = () => { try { return JSON.parse(localStorage.getItem(DB_KEY) || '[]'); } catch (e) { return []; } };
-const save = a => localStorage.setItem(DB_KEY, JSON.stringify(a));
+/* ---------- Connexion à Supabase (base partagée) ---------- */
+const SB_URL = 'https://gaazttgwdbpgxlznwikq.supabase.co';
+const SB_KEY = 'sb_publishable_7JF2hJhSzFjcCvKrhjR9zw_ss9s-edH';
+const SB_HEADERS = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+async function sb(path, opts = {}) {
+  const r = await fetch(SB_URL + path, { ...opts, headers: { ...SB_HEADERS, ...(opts.headers || {}) } });
+  if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+const rpc = (name, body) => sb('/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify(body || {}) });
+const contactCache = new Map();
+
 window.dataSdk = {
   handler: null,
-  emit() { this.handler && this.handler.onDataChanged(load()); },
-  async init(h) { this.handler = h; this.emit(); return { isOk: true }; },
-  async create(o) { const a = load(); a.push({ ...o, __backendId: crypto.randomUUID() }); save(a); this.emit(); return { isOk: true }; },
-  async update(o) { save(load().map(x => x.__backendId === o.__backendId ? o : x)); this.emit(); return { isOk: true }; },
-  async delete(o) { save(load().filter(x => x.__backendId !== o.__backendId)); this.emit(); return { isOk: true }; }
+  async load() {
+    try {
+      await rpc('purge_expired');
+      const rows = await sb('/rest/v1/annonces?select=*&order=created_at.desc');
+      return rows.map(r => ({ ...r, __backendId: r.id }));
+    } catch (e) { return null; }
+  },
+  async refresh() { const rows = await this.load(); if (rows && this.handler) this.handler.onDataChanged(rows); },
+  async init(h) {
+    this.handler = h;
+    if (SB_URL.includes('VOTRE')) { document.getElementById('status').textContent = 'Base de données non configurée.'; return { isOk: false }; }
+    await this.refresh();
+    setInterval(() => this.refresh(), 5000);
+    return { isOk: true };
+  },
+  async create(o) {
+    try {
+      if (o.type === 'contact') {
+        await sb('/rest/v1/contacts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({
+          contact_type: o.contact_type, contact_nom: o.contact_nom, contact_civilite: o.contact_civilite,
+          contact_ville: o.contact_ville, contact_email: o.contact_email, contact_telephone: o.contact_telephone,
+          contact_description: o.contact_description }) });
+      } else {
+        await rpc('create_annonce', { p_type: o.type, p_categorie: o.categorie, p_titre: o.titre || '', p_description: o.description,
+          p_commune: o.commune, p_duree: o.duree, p_nom: o.nom_prenom, p_civilite: o.civilite, p_email: o.email,
+          p_telephone: o.telephone, p_code_hash: o.code_hash });
+      }
+      await this.refresh(); return { isOk: true };
+    } catch (e) { return { isOk: false }; }
+  },
+  async update(o) {
+    try {
+      const [r] = await rpc('accept_annonce', { p_id: o.__backendId });
+      await this.refresh();
+      return { isOk: true, accepted_at: r.acc, removal_at: r.rem };
+    } catch (e) { return { isOk: false }; }
+  },
+  async delete(o, codeHash) {
+    try { const ok = await rpc('delete_annonce', { p_id: o.__backendId, p_code_hash: codeHash }); await this.refresh(); return { isOk: ok === true }; }
+    catch (e) { return { isOk: false }; }
+  },
+  async contact(id) { try { const [c] = await rpc('get_contact', { p_id: id }); return c || null; } catch (e) { return null; } }
 };
 
 /* ---------- Utilitaires ---------- */
@@ -54,19 +99,24 @@ function tick(item) {
   }
   if (t.phase === 'removal') {
     t.remaining = Math.max(0, Math.ceil((t.removalEnd - now) / 1000));
-    if (t.remaining <= 0) { clearInterval(t.interval); window.dataSdk.delete(item); return; }
+    if (t.remaining <= 0) { clearInterval(t.interval); window.dataSdk.refresh(); return; }
   }
   const showContact = t.phase === 'contact';
+  if (showContact && !contactCache.has(item.__backendId)) {
+    contactCache.set(item.__backendId, {});
+    window.dataSdk.contact(item.__backendId).then(c => { if (c) contactCache.set(item.__backendId, c); tick(item); });
+  }
+  const view = { ...item, ...(contactCache.get(item.__backendId) || {}) };
   // Carte
   document.querySelectorAll(`[data-record-id="${item.__backendId}"]`).forEach(card => {
     const box = card.querySelector('.contact-box'), timer = card.querySelector('.c-timer');
-    box.classList.toggle('hidden', !showContact); if (showContact) fillContact(box, item);
+    box.classList.toggle('hidden', !showContact); if (showContact) fillContact(box, view);
     timer.classList.toggle('red', !showContact);
     timer.textContent = showContact ? `Coordonnées visibles encore ${fmt(t.remaining)}.` : `Annonce retirée définitivement dans ${fmt(t.remaining)}.`;
   });
   // Détail
   if (selectedId === item.__backendId) {
-    const cb = $('contact-box'); cb.classList.toggle('hidden', !showContact); if (showContact) { $('contact-name').textContent = 'Nom et prénom : ' + val(item,['nom_prenom']); $('contact-email').textContent = 'E-mail : ' + val(item,['email']); $('contact-phone').textContent = 'Numéro de téléphone : ' + val(item,['telephone']); }
+    const cb = $('contact-box'); cb.classList.toggle('hidden', !showContact); if (showContact) { $('contact-name').textContent = 'Nom et prénom : ' + val(view,['nom_prenom']); $('contact-email').textContent = 'E-mail : ' + val(view,['email']); $('contact-phone').textContent = 'Numéro de téléphone : ' + val(view,['telephone']); }
     $('contact-countdown').textContent = showContact ? `Coordonnées visibles encore ${fmt(t.remaining)}.` : `Annonce retirée définitivement dans ${fmt(t.remaining)}.`;
   }
 }
@@ -148,6 +198,7 @@ async function acceptItem(item) {
   const accepted = { ...item, status: 'accepted', accepted_at: new Date(Date.now() + 180000).toISOString(), removal_at: new Date(Date.now() + 480000).toISOString() };
   const r = await window.dataSdk.update(accepted);
   if (!r.isOk) { message('status', 'Impossible d’accepter la demande. Réessayez.', true); return; }
+  accepted.accepted_at = r.accepted_at; accepted.removal_at = r.removal_at;
   startTimer(accepted);
   if (selectedId === item.__backendId) showDetail(item.__backendId);
 }
@@ -195,14 +246,37 @@ QUESTIONS.forEach(([label, key]) => {
   b.onclick = () => showAnswer(QA[key]); qBox.appendChild(b);
 });
 function showAnswer(t) { $('assistant-answer').textContent = t; $('assistant-answer').classList.remove('hidden'); }
-$('assistant-form').addEventListener('submit', e => {
-  e.preventDefault();
-  const q = $('assistant-input').value.trim().toLocaleLowerCase('fr'); if (!q) return;
-  const map = [[['payant','prix','payer'], 'gratuit'], [['gratuit'], 'gratuit'], [['règle','regle','commercial','publicité','vente'], 'regles'],
-    [['annul','supprim','retirer'], 'supprimer'], [['compte','rebours','temps restant'], 'compte'], [['commune','blévy','maillebois','dampierre'], 'communes'],
-    [['déposer','deposer','annonce','publier'], 'publier'], [['fonctionn','site'], 'fonctionnement']];
+// Adresse du serveur assistant (Cloudflare Worker). Laisser vide tant qu'il n'est pas déployé.
+const ASSISTANT_URL = '';
+
+function localAnswer(q) {
+  const map = [[['payant','prix','payer','tarif','coût','cout','argent','euro'], 'gratuit'], [['gratuit'], 'gratuit'],
+    [['règle','regle','commercial','publicité','vente','revente'], 'regles'],
+    [['annul','supprim','retirer','effacer'], 'supprimer'], [['compte','rebours','temps restant','durée','duree'], 'compte'],
+    [['commune','blévy','maillebois','dampierre'], 'communes'],
+    [['déposer','deposer','annonce','publier','publication'], 'publier'], [['fonctionn','site'], 'fonctionnement']];
   const hit = map.find(([w]) => w.some(x => q.includes(x)));
-  showAnswer(QA[hit ? hit[1] : 'inconnu']); $('assistant-input').value = '';
+  return QA[hit ? hit[1] : 'inconnu'];
+}
+
+async function askAssistant(question) {
+  const r = await fetch(ASSISTANT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) });
+  if (r.status === 429) return "Vous avez atteint la limite de questions pour aujourd'hui. Merci de revenir demain.";
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const d = await r.json();
+  if (!d.answer) throw new Error('réponse vide');
+  return d.answer;
+}
+
+$('assistant-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const question = $('assistant-input').value.trim();
+  if (!question) return;
+  $('assistant-input').value = '';
+  showAnswer('Je cherche la réponse…');
+  let answer = null;
+  if (ASSISTANT_URL) { try { answer = await askAssistant(question); } catch (_) { answer = null; } }
+  showAnswer(answer || localAnswer(question.toLocaleLowerCase('fr')));
 });
 $('assistant-toggle').onclick = () => { const p = $('assistant-panel'); p.hidden = !p.hidden; $('assistant-toggle').setAttribute('aria-expanded', String(!p.hidden)); };
 $('assistant-close').onclick = () => { $('assistant-panel').hidden = true; };
@@ -256,8 +330,9 @@ $('delete-form').addEventListener('submit', async e => {
   const item = records.get(selectedId); if (!item) return;
   if (item.status === 'accepted') { message('delete-message', 'Cette annonce ne peut plus être supprimée après acceptation.', true); return; }
   const entered = $('delete-code').value.trim();
-  if ((await hashCode(entered)) !== item.code_hash) { message('delete-message', 'Code incorrect. Vérifiez les cinq chiffres saisis.', true); return; }
-  await window.dataSdk.delete(item); closeModals(); message('status', 'Votre annonce a bien été supprimée.');
+  const res = await window.dataSdk.delete(item, await hashCode(entered));
+  if (!res.isOk) { message('delete-message', 'Code incorrect, ou annonce impossible à supprimer.', true); return; }
+  closeModals(); message('status', 'Votre annonce a bien été supprimée.');
 });
 
 $('footer-contact').onclick = () => { ['contact-help','contact-need'].forEach(i => $(i).checked = false); message('contact-choice-message', ''); openModal('contact-choice-modal'); };
