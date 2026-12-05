@@ -141,7 +141,7 @@ function renderCard(node, item) {
   node.querySelector('.muted').textContent = `${item.categorie || 'Autre'} · ${item.commune || ''} · ${formatDate(item.created_at)}`;
   node.querySelector('.l-pending').classList.toggle('hidden', isAcc);
   node.querySelector('.l-accepted').classList.toggle('hidden', !isAcc);
-  node.querySelector('.contact-box').classList.toggle('hidden', !isAcc);
+  node.querySelector('.contact-box').classList.toggle('hidden', !(isAcc && timers.get(item.__backendId)?.phase === 'contact'));
   if (isAcc && timers.has(item.__backendId)) tick(item);
 }
 
