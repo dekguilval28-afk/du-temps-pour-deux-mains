@@ -40,7 +40,7 @@ window.dataSdk = {
           p_telephone: o.telephone, p_code_hash: o.code_hash });
       }
       await this.refresh(); return { isOk: true };
-    } catch (e) { return { isOk: false }; }
+    } catch (e) { return { isOk: false, error: e.message }; }
   },
   async update(o) {
     try {
@@ -314,7 +314,7 @@ $('publish-form').addEventListener('submit', async e => {
     created_at: new Date().toISOString(), status: 'pending'
   });
   btn.disabled = false;
-  if (!r.isOk) { message('publish-message', 'La publication a échoué. Réessayez.', true); return; }
+  if (!r.isOk) { message('publish-message', 'La publication a échoué. Réessayez. Détail : ' + (r.error || 'inconnu'), true); return; }
   $('publish-form').reset(); syncPublish(); closeModals();
   message('status', 'Votre annonce a bien été publiée.');
 });
