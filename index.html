@@ -174,6 +174,9 @@ footer.site .btn-outline{background:transparent;border:2px solid var(--coral);co
         <select id="publish-town" class="field" required><option value="">Choisir une commune</option><option>Blévy</option><option>Maillebois</option><option>Dampierre-sur-Blévy</option></select></div>
       <div><label class="l" for="publish-duration">Nombre d'heures souhaitées</label>
         <select id="publish-duration" class="field" required><option value="">Sélectionnez une durée</option></select></div>
+      <div><label class="l" for="publish-dates-input">Dates souhaitées (facultatif)</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="publish-dates-input" type="date" class="field" style="flex:1;min-width:180px;width:auto"><button id="publish-dates-add" type="button" class="btn btn-ghost" style="padding:10px 16px">Ajouter</button></div>
+        <ul id="publish-dates-list" style="list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px"></ul></div>
       <div><label class="l" for="publish-code">*Code de gestion à 5 chiffres</label>
         <input id="publish-code" class="field" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required placeholder="Ex. 12345" autocomplete="off">
         <p class="muted" style="font-size:14px;margin:6px 0 0">Gardez ce code : il vous servira à supprimer votre annonce. Ne le partagez pas.</p></div>
@@ -397,6 +400,7 @@ Un peu de temps. Un vrai coup de main.</div>
     </div>
     <p id="detail-meta" class="stats"></p>
     <p id="detail-duration" class="stats"></p>
+    <p id="detail-dates" class="stats"></p>
     <img id="detail-photo" class="hidden" style="width:100%;border-radius:16px;margin-top:16px" alt="">
     <p id="detail-description" style="white-space:pre-wrap;line-height:1.6;margin-top:16px"></p>
     <div style="border-top:1px solid #dce4d9;margin-top:24px;padding-top:20px">
@@ -480,6 +484,14 @@ Un peu de temps. Un vrai coup de main.</div>
 
 <!-- Qui sommes-nous -->
 <!-- Confirmation d'envoi du message de contact -->
+<!-- Publication confirmée -->
+<div id="publish-ok-modal" class="modal" style="z-index:120" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" style="text-align:center">
+    <p style="font-size:17px;line-height:1.6;margin:8px 0 20px">Votre annonce a bien été publiée.</p>
+    <button id="publish-ok-view" class="btn" type="button">Voir l’annonce</button>
+  </div>
+</div>
+
 <div id="contact-sent-modal" class="modal" style="z-index:120" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="contact-sent-title" style="text-align:center">
     <h2 id="contact-sent-title" style="color:var(--forest);font-size:22px">Message envoyé</h2>
@@ -586,7 +598,7 @@ window.dataSdk = {
   async load() {
     try {
       await rpc('purge_expired');
-      const rows = await sb('/rest/v1/annonces?select=id,created_at,type,categorie,titre,description,commune,duree,status,accepted_at,removal_at&order=created_at.desc');
+      const rows = await sb('/rest/v1/annonces?select=id,created_at,type,categorie,titre,description,commune,duree,dates_souhaitees,status,accepted_at,removal_at&order=created_at.desc');
       return rows.map(r => ({ ...r, __backendId: r.id }));
     } catch (e) { return null; }
   },
@@ -606,11 +618,11 @@ window.dataSdk = {
           contact_ville: o.contact_ville, contact_email: o.contact_email, contact_telephone: o.contact_telephone,
           contact_description: o.contact_description }) });
       } else {
-        await rpc('create_annonce', { p_type: o.type, p_categorie: o.categorie, p_titre: o.titre || '', p_description: o.description,
+        const newId = await rpc('create_annonce', { p_dates: o.dates_souhaitees || null, p_type: o.type, p_categorie: o.categorie, p_titre: o.titre || '', p_description: o.description,
           p_commune: o.commune, p_duree: o.duree, p_nom: o.nom_prenom, p_civilite: o.civilite, p_email: o.email,
           p_telephone: o.telephone, p_code_hash: o.code_hash });
       }
-      await this.refresh(); return { isOk: true };
+      await this.refresh(); return { isOk: true, id: (typeof newId === 'string' ? newId : null) };
     } catch (e) { return { isOk: false, error: e.message }; }
   },
   async update(o) {
@@ -750,8 +762,9 @@ function showDetail(id) {
   selectedId = id;
   $('detail-type').textContent = item.type === 'offre' ? 'JE PROPOSE' : 'J’AI BESOIN';
   $('detail-title').textContent = item.titre || '';
-  $('detail-meta').textContent = [item.categorie, item.commune, formatDate(item.created_at)].filter(Boolean).join(' · ');
-  $('detail-duration').textContent = item.duree ? `Durée souhaitée : ${item.duree}` : '';
+  $('detail-meta').textContent = [item.categorie, item.commune, 'Publiée le ' + formatDate(item.created_at)].filter(Boolean).join(' · ');
+  $('detail-duration').textContent = item.duree ? `Temps de travail estimé : ${item.duree}` : '';
+  $('detail-dates').textContent = item.dates_souhaitees ? `Dates souhaitées : ${item.dates_souhaitees}` : '';
   $('detail-description').textContent = item.description || '';
   const isAcc = item.status === 'accepted';
   $('request-pending').classList.toggle('hidden', isAcc);
@@ -869,6 +882,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(
 ['search', 'type-filter', 'category-filter'].forEach(id => $(id).addEventListener(id === 'search' ? 'input' : 'change', render));
 $('about-button').onclick = () => openModal('about-modal');
 $('contact-sent-ok').onclick = closeModals;
+let lastPublishedId = null;
+$('publish-ok-view').onclick = () => { closeModals(); showDetail(lastPublishedId); };
 $('about-close').onclick = closeModals;
 $('legal-link').onclick = e => { e.preventDefault(); openModal('legal-modal'); };
 $('legal-close').onclick = closeModals;
@@ -879,6 +894,29 @@ function syncPublish() { $('publish-submit').disabled = !($('legal-consent').che
 $('legal-consent').onchange = syncPublish;
 $('engagement-check').onchange = syncPublish;
 
+let selectedDates = [];
+function renderDates() {
+  const ul = $('publish-dates-list'); ul.innerHTML = '';
+  selectedDates.forEach((d, i) => {
+    const li = document.createElement('li');
+    li.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#eaf0e5;border-radius:10px;padding:6px 10px;font-size:14px';
+    const t = document.createElement('span'); t.textContent = d;
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
+    x.setAttribute('aria-label', 'Retirer cette date');
+    x.style.cssText = 'background:none;border:0;font-size:18px;cursor:pointer;color:#173e35';
+    x.onclick = () => { selectedDates.splice(i, 1); renderDates(); };
+    li.append(t, x); ul.appendChild(li);
+  });
+}
+const today = new Date();
+$('publish-dates-input').min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+$('publish-dates-add').onclick = () => {
+  const v = $('publish-dates-input').value; if (!v) return;
+  const [y, mo, d] = v.split('-').map(Number);
+  const label = new Date(y, mo - 1, d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  if (!selectedDates.includes(label)) selectedDates.push(label);
+  $('publish-dates-input').value = ''; renderDates();
+};
 $('publish-form').addEventListener('submit', async e => {
   e.preventDefault();
   const code = $('publish-code').value.trim();
@@ -890,13 +928,13 @@ $('publish-form').addEventListener('submit', async e => {
     nom_prenom: $('publish-person').value.trim(), civilite: $('publish-civility').value,
     email: $('publish-email').value.trim(), telephone: $('publish-phone').value.trim(),
     titre: '', description: $('publish-description').value.trim(), commune: $('publish-town').value,
-    duree: $('publish-duration').value, code_hash: await hashCode(code),
+    duree: $('publish-duration').value, dates_souhaitees: selectedDates.join(' ; '), code_hash: await hashCode(code),
     created_at: new Date().toISOString(), status: 'pending'
   });
   btn.disabled = false;
   if (!r.isOk) { message('publish-message', 'La publication a échoué. Réessayez. Détail : ' + (r.error || 'inconnu'), true); return; }
-  $('publish-form').reset(); syncPublish(); closeModals();
-  message('status', 'Votre annonce a bien été publiée.');
+  $('publish-form').reset(); syncPublish(); selectedDates = []; renderDates(); closeModals();
+  lastPublishedId = r.id; openModal('publish-ok-modal');
 });
 
 $('request-pending').onclick = () => { const i = records.get(selectedId); if (i) askConfirm(i); };
