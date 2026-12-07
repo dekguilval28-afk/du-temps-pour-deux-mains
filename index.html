@@ -87,6 +87,7 @@ footer.site .btn-outline{background:transparent;border:2px solid var(--coral);co
 .l-red{animation:blinkRed 3s infinite}
 @keyframes blinkBlue{0%{opacity:0}5%{opacity:1}20%{opacity:1}25%{opacity:0}100%{opacity:0}}
 @keyframes blinkRed{0%{opacity:0}50%{opacity:0}55%{opacity:1}70%{opacity:1}75%{opacity:0}100%{opacity:0}}
+.l-pending,.l-accepted{display:none!important}
 </style>
 </head>
 <body>
@@ -229,12 +230,12 @@ Le site est à but non commercial et sans publicité.
 Nom du site : Du-temps-pour-deux-mains
 Responsable de publication : HL
 Statut : Personne physique non professionnelle
-Contact : Adresse de l'éditeur : @
+Contact : Adresse de l'éditeur : dutempspourdeuxmains@......
 
 3. Hebergement du site 
 
-Hébergeur : Vercel Inc.
-Site internet : https://vercel.com
+Hébergeur : Canva
+Site internet : https://www.canva.com
 
 4. Objet et fonctionnement de la plateforme
 
@@ -420,7 +421,7 @@ Un peu de temps. Un vrai coup de main.</div>
       <div id="contact-countdown" class="countdown" style="margin-top:12px"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
         <button id="request-pending" class="btn btn-red" style="font-size:14px">Demande en attente</button>
-        <button id="request-accepted" class="btn btn-teal hidden" style="background:var(--teal);font-size:14px">Demande acceptée</button>
+        <button id="request-accepted" class="btn btn-teal hidden" style="background:var(--teal);font-size:14px">Annonce déjà acceptée (indisponible)</button>
       </div>
       <button id="show-delete" style="background:none;border:0;color:var(--red);font-weight:700;text-decoration:underline">Supprimer mon annonce</button>
       <form id="delete-form" class="hidden" style="margin-top:12px;display:grid;gap:10px">
@@ -634,6 +635,7 @@ window.dataSdk = {
   async update(o) {
     try {
       const [r] = await rpc('accept_annonce', { p_id: o.__backendId });
+      localStorage.setItem('tok-' + o.__backendId, r.tok);
       await this.refresh();
       return { isOk: true, accepted_at: r.acc, removal_at: r.rem };
     } catch (e) { return { isOk: false }; }
@@ -642,7 +644,7 @@ window.dataSdk = {
     try { const ok = await rpc('delete_annonce', { p_id: o.__backendId, p_code_hash: codeHash }); await this.refresh(); return { isOk: ok === true }; }
     catch (e) { return { isOk: false }; }
   },
-  async contact(id) { try { const [c] = await rpc('get_contact', { p_id: id }); return c || null; } catch (e) { return null; } }
+  async contact(id) { const tok = localStorage.getItem('tok-' + id); if (!tok) return null; try { const [c] = await rpc('get_contact', { p_id: id, p_token: tok }); return c || null; } catch (e) { return null; } }
 };
 
 /* ---------- Utilitaires ---------- */
@@ -699,13 +701,13 @@ function tick(item) {
   // Carte
   document.querySelectorAll(`[data-record-id="${item.__backendId}"]`).forEach(card => {
     const box = card.querySelector('.contact-box'), timer = card.querySelector('.c-timer');
-    box.classList.toggle('hidden', !showContact); if (showContact) fillContact(box, view);
+    box.classList.add('hidden');
     timer.classList.toggle('red', !showContact);
     timer.textContent = showContact ? `Coordonnées visibles encore ${fmt(t.remaining)}.` : `Annonce retirée définitivement dans ${fmt(t.remaining)}.`;
   });
   // Détail
   if (selectedId === item.__backendId) {
-    const cb = $('contact-box'); cb.classList.toggle('hidden', !showContact); if (showContact) { $('contact-name').textContent = 'Nom et prénom : ' + val(view,['nom_prenom']); $('contact-email').textContent = 'E-mail : ' + val(view,['email']); $('contact-phone').textContent = 'Numéro de téléphone : ' + val(view,['telephone']); }
+    const cb = $('contact-box'); cb.classList.toggle('hidden', !(showContact && view.nom_prenom)); if (showContact) { $('contact-name').textContent = 'Nom et prénom : ' + val(view,['nom_prenom']); $('contact-email').textContent = 'E-mail : ' + val(view,['email']); $('contact-phone').textContent = 'Numéro de téléphone : ' + val(view,['telephone']); }
     $('contact-countdown').textContent = showContact ? `Coordonnées visibles encore ${fmt(t.remaining)}.` : `Annonce retirée définitivement dans ${fmt(t.remaining)}.`;
   }
 }
@@ -724,10 +726,10 @@ function renderCard(node, item) {
   const isAcc = item.status === 'accepted';
   node.dataset.recordId = item.__backendId;
   node.querySelector('.tag').textContent = item.type === 'offre' ? 'JE PROPOSE' : 'J’AI BESOIN';
-  node.querySelector('h3').textContent = item.titre || '';
+  node.querySelector('h3').textContent = item.categorie || 'Autre';
   node.querySelector('.desc').textContent = item.description || '';
   node.querySelector('.desc').style.display = 'none';
-  node.querySelector('.muted').textContent = `${item.categorie || 'Autre'} · ${item.commune || ''} · ${formatDate(item.created_at)}`;
+  node.querySelector('.muted').textContent = `${item.commune || ''} · ${formatDate(item.created_at)}`;
   node.querySelector('.l-pending').classList.toggle('hidden', isAcc);
   node.querySelector('.l-accepted').classList.toggle('hidden', !isAcc);
   node.querySelector('.contact-box').classList.toggle('hidden', !(isAcc && timers.get(item.__backendId)?.phase === 'contact'));
@@ -739,7 +741,7 @@ function render() {
   const type = $('type-filter').value, cat = $('category-filter').value;
   const all = [...records.values()];
   const list = $('list');
-  const matches = (!type || !cat) ? [] : all.filter(i => i.type === type && i.categorie === cat &&
+  const matches = (!q && !type && !cat) ? [] : all.filter(i => (!type || i.type === type) && (!cat || i.categorie === cat) &&
     (!q || [i.titre, i.description, i.commune].some(v => String(v || '').toLocaleLowerCase('fr').includes(q))))
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const ids = new Set(matches.map(i => i.__backendId));
@@ -787,7 +789,7 @@ function askConfirm(item) { if (!item || item.status === 'accepted') return; pen
 async function acceptItem(item) {
   const accepted = { ...item, status: 'accepted', accepted_at: new Date(Date.now() + 180000).toISOString(), removal_at: new Date(Date.now() + 480000).toISOString() };
   const r = await window.dataSdk.update(accepted);
-  if (!r.isOk) { message('status', 'Impossible d’accepter la demande. Réessayez.', true); return; }
+  if (!r.isOk) { message('status', 'Impossible d’accepter la demande : cette annonce a peut-être déjà été acceptée.', true); return; }
   accepted.accepted_at = r.accepted_at; accepted.removal_at = r.removal_at;
   startTimer(accepted);
   if (selectedId === item.__backendId) showDetail(item.__backendId);
