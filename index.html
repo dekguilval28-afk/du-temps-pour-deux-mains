@@ -544,24 +544,33 @@ Ensemble, faisons grandir l'entraide</p>
   </div>
 </div>
 
-<!-- Assistant -->
+<!-- Assistant : Guide & Aide (robot à questions cliquables, sans saisie libre) -->
+<style>
+#guide-app .ga-bubble{background:#f5efe2;border-left:4px solid #e8772e;padding:10px 12px;border-radius:8px;margin-bottom:12px;line-height:1.5;font-size:14px;color:#1f2a24}
+#guide-app .ga-btn{display:block;width:100%;text-align:left;background:#fff;border:2px solid #1f3b2d;color:#1f3b2d;border-radius:10px;padding:10px 12px;font:600 14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin-bottom:8px;cursor:pointer}
+#guide-app .ga-btn small{display:block;font-weight:400;opacity:.8;margin-top:2px}
+#guide-app .ga-btn:hover,#guide-app .ga-btn:focus-visible{background:#1f3b2d;color:#f5efe2;outline:none}
+#guide-app .ga-crumb{font-size:12px;color:#2d5140;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:10px}
+#guide-app .ga-q{display:block;width:100%;text-align:left;background:#fff;border:0;border-left:4px solid #e8772e;border-radius:8px;padding:10px 12px;margin-bottom:6px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2a24;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#guide-app .ga-q:hover,#guide-app .ga-q:focus-visible{background:#f5efe2;outline:none}
+#guide-app .ga-ans{background:#fff;border-radius:10px;padding:14px;border-top:4px solid #e8772e;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+#guide-app .ga-ans h3{color:#1f3b2d;font-size:15px;margin:0 0 8px;line-height:1.4}
+#guide-app .ga-ans p{margin:0;line-height:1.6;font-size:14px;color:#1f2a24}
+#guide-app .ga-nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+#guide-app .ga-nav button{flex:1 1 120px;padding:9px 8px;border-radius:999px;border:0;background:#1f3b2d;color:#f5efe2;font:600 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+#guide-app .ga-nav button.alt{background:#e8772e;color:#fff}
+#guide-app .ga-end{margin-top:14px;font-size:13px;line-height:1.6;color:#1f3b2d}
+</style>
 <div class="assistant">
-  <section id="assistant-panel" class="assistant-panel" role="dialog" aria-labelledby="assistant-title" hidden>
-    <div style="display:flex;justify-content:space-between;gap:8px">
-      <p id="assistant-title" style="margin:0;font-size:14px;line-height:1.5;color:var(--muted);white-space:pre-line">Bonjour et bienvenue 👋
-
-Je suis votre assistant virtuel dédié à l'entraide locale. Choisissez une question ou écrivez la vôtre.</p>
-      <button id="assistant-close" class="x" aria-label="Fermer l’assistant">×</button>
+  <section id="guide-panel" class="assistant-panel" role="dialog" aria-labelledby="guide-title" hidden style="width:min(380px,calc(100vw - 32px));max-height:min(640px,80vh);overflow:auto;padding:0;background:#fffaf0">
+    <div style="background:#1f3b2d;color:#f5efe2;padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1">
+      <div style="width:36px;height:36px;border-radius:50%;background:#e8772e;display:grid;place-items:center;font-size:18px;flex:none" aria-hidden="true">🤝</div>
+      <div style="flex:1;min-width:0"><strong id="guide-title" style="display:block;font-size:15px">Guide & Aide</strong><small style="opacity:.85">Du temps pour deux mains</small></div>
+      <button id="guide-close" type="button" aria-label="Fermer le Guide & Aide" style="background:none;border:0;color:#f5efe2;font-size:26px;line-height:1;cursor:pointer">×</button>
     </div>
-    <div id="assistant-questions" style="margin-top:12px"></div>
-    <p id="assistant-answer" class="answer hidden" role="status"></p>
-    <form id="assistant-form" style="display:flex;gap:8px;margin-top:12px">
-      <label for="assistant-input" class="hidden">Votre question</label>
-      <input id="assistant-input" class="field" type="text" placeholder="Écrivez votre question" autocomplete="off">
-      <button class="btn btn-coral" type="submit">Envoyer</button>
-    </form>
+    <div id="guide-app" style="padding:14px;color:#1f2a24"></div>
   </section>
-  <button id="assistant-toggle" class="assistant-toggle" aria-expanded="false" aria-controls="assistant-panel" aria-label="Ouvrir l’assistant entraide"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="12" cy="3" r="1" fill="currentColor"/><circle cx="9" cy="13" r="1.3" fill="currentColor"/><circle cx="15" cy="13" r="1.3" fill="currentColor"/><path d="M9.5 16.5h5"/><path d="M2 12v3M22 12v3"/></svg></button>
+  <button id="guide-toggle" class="assistant-toggle" type="button" aria-expanded="false" aria-controls="guide-panel" aria-label="Ouvrir le Guide & Aide"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="12" cy="3" r="1" fill="currentColor"/><circle cx="9" cy="13" r="1.3" fill="currentColor"/><circle cx="15" cy="13" r="1.3" fill="currentColor"/><path d="M9.5 16.5h5"/><path d="M2 12v3M22 12v3"/></svg></button>
 </div>
 
 <!-- Modèle de carte (rempli par le script) -->
@@ -820,68 +829,6 @@ function renderAdmin() {
   });
 }
 
-/* ---------- Assistant ---------- */
-const QA = {
-  fonctionnement: "Du temps pour deux mains est un espace local d'entraide qui rapproche les habitants de Blévy, Maillebois et Dampierre-sur-Blévy. Chacun peut publier une offre pour proposer son temps, ses compétences ou un coup de main, ou une demande pour expliquer un besoin ponctuel. Les annonces sont consultables par commune et par catégorie. Une personne intéressée peut répondre à une annonce. Sa demande reste en attente jusqu'à ce que l'auteur de l'annonce la confirme. Une fois la demande acceptée et confirmée, l'annonce ne peut plus être supprimée par son auteur. La plateforme facilite la mise en relation entre particuliers, mais ne garantit ni réponse ni réalisation de l'échange. Le principe est simple : un peu de temps donné peut représenter beaucoup pour quelqu'un. Les échanges sont bénévoles, gratuits et fondés sur la confiance, le respect et la solidarité. Ce site n'est ni une plateforme commerciale ni un service de recherche de professionnels. Il est exclusivement destiné à l'entraide entre particuliers.",
-  publier: "Cliquez sur « Déposer une annonce ». Choisissez ensuite « Proposer mon aide » ou « Demander un coup de main », sélectionnez une catégorie, renseignez votre nom et votre civilité, votre adresse e-mail, votre numéro de téléphone et votre commune, puis décrivez clairement votre message. Vous pouvez sélectionner une ou plusieurs dates selon vos disponibilités ou vos besoins. Choisissez un code de gestion personnel à cinq chiffres : son empreinte est enregistrée et ce code vous permettra de supprimer votre annonce. Avant de publier, lisez les règles et les mentions légales, puis cochez obligatoirement les deux cases d’acceptation. Le bouton de publication reste bloqué tant que les deux cases ne sont pas cochées. Les annonces doivent rester personnelles, ponctuelles et gratuites.",
-  repondre: "Parcourez les annonces et utilisez les filtres par type, catégorie ou commune pour trouver une demande qui correspond à vos disponibilités et à vos compétences. Ouvrez l’annonce pour lire son contenu, puis sélectionnez la réponse qui vous correspond : « Proposer mon aide » ou « Demander de l’aide ». La demande est d’abord en attente. Elle ne devient effective qu’après confirmation par la personne concernée. Ne promettez que ce que vous pouvez réellement faire et utilisez les coordonnées uniquement dans le cadre de l’entraide prévue.",
-  demander: "Cliquez sur « Déposer une annonce », choisissez « Demander un coup de main », sélectionnez la catégorie et la commune, puis expliquez simplement votre besoin dans le message. Indiquez les précisions utiles pour permettre à une personne de comprendre la demande et de voir si elle peut aider. Ajoutez vos coordonnées nécessaires, choisissez votre code de gestion à cinq chiffres, lisez les règles et les mentions légales, puis cochez les deux cases obligatoires avant de publier. Le dépôt d’une annonce ne garantit pas qu’une personne répondra.",
-  payant: "Non. La plateforme est exclusivement réservée à l’entraide gratuite entre particuliers. Aucune rémunération, prestation professionnelle, activité commerciale, publicité, vente ou revente n’est autorisée. Une annonce ne doit pas servir à promouvoir une entreprise, à trouver des clients ou à démarcher des personnes.",
-  gratuit: "Oui. Les échanges reposent sur le don de temps, le partage de compétences et la solidarité. Aucun paiement ni aucune rémunération ne doivent être demandés ou proposés. Les annonces professionnelles et commerciales ne sont pas autorisées.",
-  regles: "La plateforme est réservée aux particuliers. Il est interdit de publier une annonce professionnelle ou commerciale, de promouvoir une entreprise ou une activité, de faire de la publicité, de proposer une offre commerciale, de vendre ou revendre un produit ou du matériel, ou de rechercher des clients. Les échanges doivent rester gratuits, respectueux et conformes aux lois. Chaque utilisateur est responsable de son annonce, de ses informations et de ses échanges. Ne communiquez que les données nécessaires et restez vigilant lors d’une rencontre.",
-  supprimer: "Pour annuler ou supprimer votre annonce, ouvrez l’annonce concernée, puis cliquez sur « Supprimer mon annonce ». Saisissez ensuite votre code de gestion personnel à cinq chiffres. Celui-ci est vérifié avant toute suppression. Si le code est correct, votre annonce est définitivement supprimée de la liste des annonces. Une annonce ayant fait l’objet d’une demande acceptée peut également être supprimée automatiquement à la fin de son compte à rebours.",
-  compte: "Après acceptation, les coordonnées nécessaires restent visibles pendant 3 minutes. Le premier compte à rebours indique le temps restant et les coordonnées disparaissent immédiatement lorsqu’il atteint zéro. Un second compte à rebours indépendant de 5 minutes commence alors : l’annonce reste visible et verrouillée, mais ses coordonnées ne sont plus affichées. À la fin de ces 5 minutes, l’annonce est retirée définitivement de la liste.",
-  communes: "Les communes concernées sont Blévy, Maillebois et Dampierre-sur-Blévy.",
-  inconnu: "Je préfère ne pas inventer de réponse. Consultez les mentions légales ou utilisez la rubrique « Contact »."
-};
-const QUESTIONS = [
-  ['Comment fonctionne le site ?', 'fonctionnement'], ['Comment déposer une annonce ?', 'publier'],
-  ['Comment proposer mon aide ?', 'repondre'], ['Comment demander de l’aide ?', 'demander'],
-  ['Est-ce payant ?', 'payant'], ['Est-ce gratuit ?', 'gratuit'],
-  ['Quelles sont les règles du site ?', 'regles'], ['Comment annuler ou supprimer une annonce ?', 'supprimer'],
-  ['Comment fonctionne le compte à rebours ?', 'compte']
-];
-const qBox = $('assistant-questions');
-QUESTIONS.forEach(([label, key]) => {
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'q'; b.textContent = label;
-  b.onclick = () => showAnswer(QA[key]); qBox.appendChild(b);
-});
-function showAnswer(t) { $('assistant-answer').textContent = t; $('assistant-answer').classList.remove('hidden'); }
-// Adresse du serveur assistant (Cloudflare Worker). Laisser vide tant qu'il n'est pas déployé.
-const ASSISTANT_URL = '';
-
-function localAnswer(q) {
-  const map = [[['répondre','repondre','réponse','reponse','contacter une annonce','proposer'], 'repondre'], [['demander','demande de','besoin'], 'demander'], [['payant','prix','payer','tarif','coût','cout','argent','euro'], 'payant'], [['gratuit'], 'gratuit'],
-    [['règle','regle','commercial','publicité','vente','revente'], 'regles'],
-    [['annul','supprim','retirer','effacer'], 'supprimer'], [['compte','rebours','temps restant','durée','duree'], 'compte'],
-    [['commune','blévy','maillebois','dampierre'], 'communes'],
-    [['déposer','deposer','annonce','publier','publication'], 'publier'], [['fonctionn','site'], 'fonctionnement']];
-  const hit = map.find(([w]) => w.some(x => q.includes(x)));
-  return QA[hit ? hit[1] : 'inconnu'];
-}
-
-async function askAssistant(question) {
-  const r = await fetch(ASSISTANT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) });
-  if (r.status === 429) return "Vous avez atteint la limite de questions pour aujourd'hui. Merci de revenir demain.";
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const d = await r.json();
-  if (!d.answer) throw new Error('réponse vide');
-  return d.answer;
-}
-
-$('assistant-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const question = $('assistant-input').value.trim();
-  if (!question) return;
-  $('assistant-input').value = '';
-  showAnswer('Je cherche la réponse…');
-  let answer = null;
-  if (ASSISTANT_URL) { try { answer = await askAssistant(question); } catch (_) { answer = null; } }
-  showAnswer(answer || localAnswer(question.toLocaleLowerCase('fr')));
-});
-$('assistant-toggle').onclick = () => { const p = $('assistant-panel'); p.hidden = !p.hidden; $('assistant-toggle').setAttribute('aria-expanded', String(!p.hidden)); };
-$('assistant-close').onclick = () => { $('assistant-panel').hidden = true; };
-
 /* ---------- Événements ---------- */
 document.querySelectorAll('[data-open="publish"]').forEach(b => b.onclick = () => { message('publish-message', ''); openModal('publish-modal'); });
 document.querySelectorAll('.close-modal').forEach(b => b.onclick = closeModals);
@@ -988,6 +935,145 @@ window.dataSdk.init({ onDataChanged(data) {
   fresh.forEach(i => { records.set(i.__backendId, i); if (i.status === 'accepted' && i.accepted_at && i.removal_at && !timers.has(i.__backendId)) startTimer(i); });
   render();
 } });
+
+/* ---------- Guide & Aide (robot) ---------- */
+(function(){
+const THEMES=[
+{t:"Découvrir le site",q:[
+["À quoi sert Du temps pour deux mains ?","C'est une plateforme locale qui permet aux habitants de s'entraider en proposant ou en demandant gratuitement un coup de main."],
+["À qui s'adresse le site ?","Le site s'adresse aux habitants de Blévy, Maillebois et Dampierre-sur-Blévy."],
+["Est-ce que le site est gratuit ?","Oui, l'utilisation du site repose sur la solidarité et l'entraide gratuite entre particuliers."],
+["Pourquoi ce site a-t-il été créé ?","Pour faciliter les échanges de services, créer du lien entre voisins et encourager la solidarité locale."],
+["Est-ce un site professionnel ?","Non, c'est un site personnel et non professionnel, exclusivement consacré à l'entraide entre particuliers."],
+["Faut-il être un professionnel pour proposer son aide ?","Non, le site est réservé aux particuliers."],
+["Est-ce que je peux utiliser le site si je ne connais personne ?","Oui, le principe est de permettre aux habitants de découvrir des propositions et des demandes d'aide à proximité."]
+]},
+{t:"Inscription et dépôt d'annonces",q:[
+["Comment déposer une annonce ?","Cliquez sur « Déposer une annonce », remplissez les informations demandées et validez votre publication."],
+["Quelles informations dois-je renseigner ?","Votre nom, votre civilité, votre numéro de téléphone, votre commune, le type d'aide, les dates souhaitées, le temps estimé et les détails de votre annonce."],
+["Quelle est la différence entre « Je propose » et « J'ai besoin » ?","« Je propose » permet de proposer son aide. « J'ai besoin » permet de demander un coup de main."],
+["Puis-je déposer plusieurs annonces ?","Oui, vous pouvez déposer plusieurs annonces correspondant à vos besoins ou aux aides que vous souhaitez proposer."],
+["Puis-je publier une annonce pour aider un voisin ?","Oui, à condition que la démarche respecte les règles du site et que la personne concernée soit d'accord."],
+["Puis-je publier une annonce pour un membre de ma famille ?","Oui, si cette personne est informée et donne son accord."],
+["Puis-je modifier mon annonce après sa publication ?","Si vous souhaitez modifier une annonce, contactez l'administrateur pour connaître les possibilités de modification."],
+["Puis-je supprimer mon annonce ?","Une annonce non acceptée peut faire l'objet d'une demande de suppression auprès de l'administrateur. Une annonce acceptée reste protégée pendant la demande en cours."],
+["Combien de temps mon annonce reste-t-elle visible ?","Une annonce reste visible publiquement tant qu'elle est disponible et n'a pas été acceptée ou retirée."],
+["Pourquoi mon annonce n'apparaît-elle pas ?","Vérifiez les filtres de recherche, le type d'annonce et la catégorie sélectionnée. Une annonce déjà acceptée n'est plus visible publiquement."]
+]},
+{t:"Les types d'aide et les catégories",q:[
+["Quelles catégories d'aide sont disponibles ?","Jardinage, bricolage, courses, informatique, transport, animaux et autre."],
+["Puis-je demander de l'aide pour mon jardin ?","Oui, vous pouvez publier une annonce dans la catégorie Jardinage."],
+["Puis-je demander de l'aide pour du bricolage ?","Oui, vous pouvez utiliser la catégorie Bricolage."],
+["Puis-je demander de l'aide pour faire mes courses ?","Oui, vous pouvez déposer une annonce dans la catégorie Courses."],
+["Puis-je demander de l'aide en informatique ?","Oui, vous pouvez utiliser la catégorie Informatique."],
+["Puis-je demander de l'aide pour transporter quelque chose ?","Oui, vous pouvez déposer une annonce dans la catégorie Transport, en précisant votre besoin."],
+["Puis-je demander de l'aide pour mes animaux ?","Oui, la catégorie Animaux permet de proposer ou de demander un coup de main."],
+["Que faire si ma demande ne correspond à aucune catégorie ?","Vous pouvez sélectionner la catégorie « Autre » et expliquer précisément votre besoin."]
+]},
+{t:"Recherche et consultation des annonces",q:[
+["Comment retrouver une annonce ?","Utilisez les filtres de la page d'accueil pour rechercher les annonces disponibles."],
+["À quoi sert le filtre Recherche ?","Il permet de rechercher une annonce à partir d'un mot-clé ou d'une commune."],
+["À quoi sert le filtre Type d'annonce ?","Il permet de choisir entre « Je propose » et « J'ai besoin »."],
+["À quoi sert le filtre Catégorie ?","Il permet de sélectionner le type d'aide recherché."],
+["Puis-je consulter les annonces sans en déposer une ?","Oui, vous pouvez consulter les annonces disponibles sans être obligé d'en publier une."],
+["Pourquoi certaines annonces ne sont-elles plus visibles ?","Une annonce peut avoir été acceptée. Dans ce cas, elle devient privée et n'est plus visible par les autres visiteurs."],
+["Que signifie le bouton « Voir l'annonce » ?","Il permet d'ouvrir l'annonce pour consulter son contenu et les informations publiées par son auteur."]
+]},
+{t:"Acceptation des annonces",q:[
+["Que signifie « Demande en attente » ?","Cela signifie que l'annonce attend qu'une personne accepte de répondre à la demande."],
+["Comment accepter une annonce ?","Cliquez sur « Demande en attente », puis confirmez votre choix dans la fenêtre qui s'affiche."],
+["Puis-je accepter une annonce sans être sûr de pouvoir aider ?","Il est préférable de vérifier vos disponibilités avant de confirmer votre acceptation."],
+["Plusieurs personnes peuvent-elles accepter la même annonce ?","Non, une seule personne peut accepter une annonce."],
+["Que se passe-t-il après avoir confirmé une acceptation ?","L'annonce devient privée et est réservée à la personne qui l'a acceptée."],
+["Qui peut encore voir l'annonce après son acceptation ?","Uniquement la personne qui a déposé l'annonce et celle qui l'a acceptée."],
+["L'annonce reste-t-elle visible pour les autres visiteurs ?","Non, elle disparaît de la partie publique du site et des résultats de recherche."],
+["Puis-je retrouver une annonce acceptée avec son ancien lien ?","Non, les autres visiteurs ne doivent plus pouvoir accéder à cette annonce, même avec son ancien lien."],
+["Puis-je accéder aux coordonnées de la personne après acceptation ?","Oui, la personne qui accepte peut accéder aux coordonnées nécessaires pour contacter l'auteur de l'annonce."],
+["Est-ce que l'auteur peut toujours consulter son annonce ?","Oui, la personne qui a déposé l'annonce conserve également l'accès à celle-ci."]
+]},
+{t:"Confidentialité et sécurité",q:[
+["Mes coordonnées sont-elles visibles par tout le monde ?","Non, les coordonnées personnelles doivent rester protégées. Après acceptation, leur accès est réservé aux deux personnes concernées."],
+["Pourquoi faut-il renseigner son numéro de téléphone ?","Il permet aux personnes concernées de se contacter après l'acceptation d'une annonce."],
+["Puis-je communiquer mes coordonnées à d'autres visiteurs ?","Il est conseillé de ne communiquer vos coordonnées qu'aux personnes concernées par votre échange."],
+["Que faire si une annonce me semble suspecte ?","Ne donnez pas suite si vous avez un doute et contactez l'administrateur via la rubrique Contact. En cas de problème, vous pouvez vous adresser à la mairie de votre ville."],
+["Que faire si une personne ne respecte pas les règles ?","Vous pouvez prévenir l'administrateur en expliquant la situation. Vous pouvez également vous adresser à la mairie de votre ville."],
+["Le site garantit-il la réalisation de l'aide ?","Non, le site facilite la mise en relation entre particuliers, mais ne garantit pas la réalisation des échanges."]
+]},
+{t:"Les règles de l'entraide",q:[
+["Peut-on demander de l'argent en échange d'un service ?","Non, le principe du site est l'entraide gratuite, sans rémunération."],
+["Les professionnels peuvent-ils publier des annonces ?","Non, les professionnels et les entreprises ne sont pas autorisés à utiliser le site pour proposer leurs prestations."],
+["Peut-on faire de la publicité ?","Non, les publicités, les promotions commerciales et la promotion d'activités professionnelles sont interdites."],
+["Peut-on vendre ou revendre des objets ?","Non, la vente et la revente de produits ou de matériel sont interdites."],
+["Peut-on proposer un service rémunéré ?","Non, toutes les propositions doivent respecter le principe de gratuité."],
+["Dois-je respecter les autres utilisateurs ?","Oui, la politesse, le respect et la bienveillance sont essentiels au bon fonctionnement du site."]
+]},
+{t:"Contact et assistance",q:[
+["Comment contacter l'administrateur ?","Cliquez sur la rubrique « Contact » pour envoyer un message à l'administrateur."],
+["Que faire si je rencontre un problème sur le site ?","Contactez l'administrateur en décrivant précisément le problème rencontré. Vous pouvez également vous adresser à la mairie de votre ville."],
+["Le robot peut-il répondre à toutes mes questions ?","Le robot répond aux questions prévues dans son Guide & Aide."],
+["Le site fonctionne-t-il sur téléphone et ordinateur ?","Oui, le site est destiné à être consulté sur téléphone, tablette et ordinateur."],
+["Où puis-je consulter les règles et les informations légales du site ?","Vous pouvez consulter les rubriques « Mentions légales » et « Confidentialité » disponibles sur le site."],
+["Note de conclusion ?","Ce document peut ne pas répondre à l'ensemble de vos interrogations ; toutefois, nous avons veillé à y intégrer les éléments les plus précis et nécessaires pour vous guider."]
+]}
+];
+const END="Merci d'utiliser Du temps pour deux mains ! Notre objectif est simple : favoriser l'entraide, le partage et la solidarité entre habitants.";
+
+const panel=document.getElementById('guide-panel');
+const app=document.getElementById('guide-app');
+const toggle=document.getElementById('guide-toggle');
+
+function h(tag,props,...kids){
+  const e=document.createElement(tag);
+  for(const k in props){
+    if(k==='on') e.onclick=props.on;
+    else if(k==='text') e.textContent=props.text;
+    else e[k]=props[k];
+  }
+  kids.forEach(c=>e.append(c));
+  return e;
+}
+const offset=i=>THEMES.slice(0,i).reduce((s,t)=>s+t.q.length,0);
+const bubble=txt=>h('div',{className:'ga-bubble',text:txt});
+const nav=items=>h('div',{className:'ga-nav'},...items.map(([l,f,alt])=>h('button',{type:'button',className:alt?'alt':'',text:l,on:f})));
+function show(...nodes){app.replaceChildren(...nodes);app.scrollTop=0;}
+
+function home(){
+  show(
+    bubble("Bonjour ! Je suis le robot Guide & Aide. Choisissez un thème pour retrouver les réponses à vos questions."),
+    ...THEMES.map((th,i)=>
+      h('button',{type:'button',className:'ga-btn',on:()=>theme(i)},
+        h('span',{text:'Thème '+(i+1)+' – '+th.t}),
+        h('small',{text:th.q.length+' questions'}))),
+    h('p',{className:'ga-end',text:END})
+  );
+}
+function theme(i){
+  const th=THEMES[i],off=offset(i);
+  show(
+    h('div',{className:'ga-crumb',text:'Thème '+(i+1)+' – '+th.t}),
+    ...th.q.map((x,j)=>h('button',{type:'button',className:'ga-q',text:(off+j+1)+'. '+x[0],on:()=>answer(i,j)})),
+    nav([['Changer de thème',home],['Accueil du robot',home,true]])
+  );
+}
+function answer(i,j){
+  const x=THEMES[i].q[j],num=offset(i)+j+1;
+  show(
+    h('div',{className:'ga-crumb',text:'Thème '+(i+1)+' – '+THEMES[i].t}),
+    h('div',{className:'ga-ans'},
+      h('h3',{text:'Question '+num+' : '+x[0]}),
+      h('p',{text:x[1]})),
+    nav([['← Retour aux questions',()=>theme(i)],['Changer de thème',home],['Accueil du robot',home,true]])
+  );
+}
+
+function setOpen(open){
+  panel.hidden=!open;
+  toggle.setAttribute('aria-expanded',String(open));
+  if(open){home();}
+}
+toggle.addEventListener('click',()=>setOpen(panel.hidden));
+document.getElementById('guide-close').addEventListener('click',()=>setOpen(false));
+})();
 </script>
 </body>
 </html>
